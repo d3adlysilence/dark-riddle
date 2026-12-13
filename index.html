@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enigma</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #111; color: #eee;
+           display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    form { display: flex; gap: .5rem; }
+    input, button { font-size: 1rem; padding: .6rem .8rem; border-radius: 6px; border: 1px solid #444; }
+    input { background: #1c1c1c; color: #eee; min-width: 16rem; }
+    button { background: #333; color: #eee; cursor: pointer; }
+    #resultado { min-height: 1.5rem; margin-top: 1rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <form id="form">
+      <input id="resposta" autocomplete="off" placeholder="Sua resposta" required>
+      <button type="submit">Enviar</button>
+    </form>
+    <p id="resultado" aria-live="polite"></p>
+  </main>
+
+  <script>
+    // Endereço do Worker depois do deploy (aparece no final do "wrangler deploy").
+    const WORKER_URL = "https://enigmas-validador.joaopaulofernandesdelima02.workers.dev";
+    // Fase desta página. Quando o site tiver várias páginas, mude aqui em cada uma.
+    const FASE = "1";
+
+    const form = document.getElementById("form");
+    const campo = document.getElementById("resposta");
+    const resultado = document.getElementById("resultado");
+    const botao = form.querySelector("button");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      botao.disabled = true;
+      resultado.textContent = "Verificando...";
+      try {
+        const r = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fase: FASE, resposta: campo.value }),
+        });
+        const dados = await r.json();
+        if (!r.ok) {
+          resultado.textContent = dados.erro || "Erro no servidor.";
+        } else if (dados.correto) {
+          resultado.textContent = "Correto!";
+          if (dados.proxima) setTimeout(() => (location.href = dados.proxima), 800);
+        } else {
+          resultado.textContent = "Resposta errada. Tente de novo.";
+        }
+      } catch {
+        resultado.textContent = "Não foi possível falar com o servidor.";
+      } finally {
+        botao.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
