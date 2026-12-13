@@ -3,62 +3,111 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Enigma</title>
+  <title>Dark Riddle</title>
   <style>
     body { font-family: system-ui, sans-serif; background: #111; color: #eee;
-           display: grid; place-items: center; min-height: 100vh; margin: 0; }
-    form { display: flex; gap: .5rem; }
+           display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1rem; box-sizing: border-box; }
+    main { max-width: 40rem; width: 100%; text-align: center; }
+    #conteudo img { max-width: 100%; height: auto; }
+    form { display: flex; gap: .5rem; justify-content: center; margin-top: 1.5rem; }
     input, button { font-size: 1rem; padding: .6rem .8rem; border-radius: 6px; border: 1px solid #444; }
-    input { background: #1c1c1c; color: #eee; min-width: 16rem; }
+    input { background: #1c1c1c; color: #eee; min-width: 0; flex: 0 1 16rem; }
     button { background: #333; color: #eee; cursor: pointer; }
-    #resultado { min-height: 1.5rem; margin-top: 1rem; text-align: center; }
+    #resultado { min-height: 1.5rem; margin-top: 1rem; }
+    #recomecar { margin-top: 3rem; background: none; border: none; color: #666; font-size: .85rem; text-decoration: underline; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <main>
-    <form id="form">
+    <div id="conteudo">Carregando...</div>
+
+    <form id="form" hidden>
       <input id="resposta" autocomplete="off" placeholder="Sua resposta" required>
       <button type="submit">Enviar</button>
     </form>
     <p id="resultado" aria-live="polite"></p>
+
+    <button id="recomecar" type="button" hidden>Recomeçar do início</button>
   </main>
 
   <script>
-    // Endereço do Worker depois do deploy (aparece no final do "wrangler deploy").
+    // Endereço do Worker (o mesmo que você já usava antes).
     const WORKER_URL = "https://enigmas-validador.joaopaulofernandesdelima02.workers.dev";
-    // Fase desta página. Quando o site tiver várias páginas, mude aqui em cada uma.
-    const FASE = "1";
 
+    // Onde o progresso do jogador fica guardado no navegador dele.
+    const CHAVE = "dark-riddle-progresso";
+
+    const conteudo = document.getElementById("conteudo");
     const form = document.getElementById("form");
     const campo = document.getElementById("resposta");
     const resultado = document.getElementById("resultado");
     const botao = form.querySelector("button");
+    const recomecar = document.getElementById("recomecar");
+
+    async function falarComServidor(dados) {
+      const r = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: localStorage.getItem(CHAVE) || "", ...dados }),
+      });
+      const json = await r.json();
+      if (json.reiniciar) localStorage.removeItem(CHAVE);
+      if (!r.ok) throw new Error(json.erro || "Erro no servidor.");
+      return json;
+    }
+
+    function mostrarFase(dados) {
+      localStorage.setItem(CHAVE, dados.token);
+      conteudo.innerHTML = dados.html;
+      form.hidden = dados.final;
+      recomecar.hidden = dados.fase === 1;
+      campo.value = "";
+      if (!dados.final) campo.focus();
+      window.scrollTo(0, 0);
+    }
+
+    async function carregar() {
+      try {
+        mostrarFase(await falarComServidor({}));
+      } catch (e) {
+        conteudo.textContent = "";
+        resultado.textContent = e.message === "Failed to fetch"
+          ? "Não foi possível falar com o servidor." : e.message;
+        // Se o progresso salvo era inválido, ele já foi apagado: tenta de novo da fase 1.
+        if (!localStorage.getItem(CHAVE) && !carregar.tentou) { carregar.tentou = true; carregar(); }
+      }
+    }
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       botao.disabled = true;
       resultado.textContent = "Verificando...";
       try {
-        const r = await fetch(WORKER_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fase: FASE, resposta: campo.value }),
-        });
-        const dados = await r.json();
-        if (!r.ok) {
-          resultado.textContent = dados.erro || "Erro no servidor.";
-        } else if (dados.correto) {
+        const dados = await falarComServidor({ resposta: campo.value });
+        if (dados.correto) {
           resultado.textContent = "Correto!";
-          if (dados.proxima) setTimeout(() => (location.href = dados.proxima), 800);
+          setTimeout(() => { mostrarFase(dados); resultado.textContent = ""; }, 800);
         } else {
           resultado.textContent = "Resposta errada. Tente de novo.";
         }
-      } catch {
-        resultado.textContent = "Não foi possível falar com o servidor.";
+      } catch (e) {
+        resultado.textContent = e.message === "Failed to fetch"
+          ? "Não foi possível falar com o servidor." : e.message;
+        if (!localStorage.getItem(CHAVE)) carregar(); // progresso inválido: volta para a fase 1
       } finally {
         botao.disabled = false;
       }
     });
+
+    recomecar.addEventListener("click", () => {
+      if (!confirm("Apagar seu progresso e voltar para a fase 1?")) return;
+      localStorage.removeItem(CHAVE);
+      resultado.textContent = "";
+      carregar();
+    });
+
+    carregar();
   </script>
 </body>
 </html>
