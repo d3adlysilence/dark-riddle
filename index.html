@@ -547,30 +547,33 @@ function chaoFloresta(largura, seed) {
   }
   return c;
 }
+const TETO = 86; // onde termina o telhado inclinado dentro do bunker
 function paredeBunker(largura, seed) {
   const [c, x] = novoCanvas(largura, H);
   const r = rng(seed);
   R(x, 0, 0, largura, H, "#0d0d0c");
   // parede de concreto
-  R(x, 0, 26, largura, GY - 26, "#24251f");
-  for (let y = 30; y < GY; y += 7) R(x, 0, y, largura, 1, "#1f201b");
-  for (let px = 30 + r() * 30; px < largura; px += 40 + r() * 30) R(x, px, 26, 1, GY - 26, "#1b1c18");
+  R(x, 0, TETO, largura, GY - TETO, "#24251f");
+  for (let y = TETO + 4; y < GY; y += 7) R(x, 0, y, largura, 1, "#1f201b");
+  for (let px = 30 + r() * 30; px < largura; px += 40 + r() * 30) R(x, px, TETO, 1, GY - TETO, "#1b1c18");
   for (let i = 0; i < largura / 12; i++) { // manchas de umidade
-    const px = r() * largura, py = 28 + r() * 30, h = 15 + r() * 60;
+    const px = r() * largura, py = TETO + 2 + r() * 20, h = 10 + r() * 40;
     R(x, px, py, 1 + r() * 2, h, "rgba(10,12,8,.35)");
   }
   for (let i = 0; i < largura / 8; i++) R(x, r() * largura, GY - 6 - r() * 10, 2, 1, "#1f2b1b"); // musgo
   for (let i = 0; i < largura / 60; i++) { // rachaduras
-    let px = r() * largura, py = 40 + r() * 60;
-    for (let k = 0; k < 14; k++) { R(x, px, py, 1, 1, "#121310"); px += r() < 0.5 ? 1 : 0; py += 1; }
+    let px = r() * largura, py = TETO + 6 + r() * 40;
+    for (let k = 0; k < 12; k++) { R(x, px, py, 1, 1, "#121310"); px += r() < 0.5 ? 1 : 0; py += 1; }
   }
-  // teto inclinado (estrutura em A)
-  for (let y = 0; y < 26; y++) R(x, 0, y, largura, 1, y > 22 ? "#1a1a17" : "#111110");
-  for (let px = 20; px < largura; px += 70) R(x, px, 0, 6, 26, "#181815");
+  // telhado inclinado (estrutura em A), com tábuas e caibros
+  for (let y = 0; y < TETO; y++) R(x, 0, y, largura, 1, y > TETO - 4 ? "#1a1a17" : (y % 6 === 0 ? "#0e0e0d" : "#141412"));
+  for (let px = 10; px < largura + 80; px += 64) { x.fillStyle = "#1b1a17"; x.beginPath(); x.moveTo(px, 0); x.lineTo(px + 6, 0); x.lineTo(px - 24, TETO); x.lineTo(px - 30, TETO); x.fill(); }
+  R(x, 0, TETO - 3, largura, 3, "#262620");
   // chão
   R(x, 0, GY - 4, largura, H - GY + 4, "#161613");
   R(x, 0, GY - 4, largura, 1, "#222220");
   for (let i = 0; i < largura / 3; i++) R(x, r() * largura, GY - 2 + r() * 40, 1 + (r() < 0.3), 1, r() < 0.5 ? "#262622" : "#1d1d1a");
+  for (let i = 0; i < largura / 40; i++) { const px = r() * largura, py = GY + 4 + r() * 36; R(x, px, py, 6 + r() * 14, 1, "#121210"); } // rachaduras no chão
   return c;
 }
 
@@ -756,62 +759,71 @@ const Desenho = {
     for (let k = -6; k < 10; k += 4) R(c, sx + k, y - 2, 1, 4, "#142319");
   },
   bunker(c, sx, e, t, j) {
-    const topo = GY - 100, base = GY, meia = 64, fl = luzVela(t);
+    const alt = 58, topo = GY - alt, base = GY, meia = 60, fl = luzVela(t);
     // corpo do bunker indo para o fundo (telhado da direita em perspectiva)
-    const fx = 46, fy = -16;
+    const fx = 36, fy = -12;
     c.save();
-    c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.moveTo(sx + meia, base); c.lineTo(sx + meia + fx + 8, base + fy + 2); c.lineTo(sx + meia + fx + 30, base + fy + 6); c.lineTo(sx + meia + 18, base + 2); c.fill();
+    c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.moveTo(sx + meia, base); c.lineTo(sx + meia + fx + 8, base + fy + 2); c.lineTo(sx + meia + fx + 26, base + fy + 5); c.lineTo(sx + meia + 16, base + 2); c.fill();
     c.fillStyle = "#2b2d29"; c.beginPath(); c.moveTo(sx, topo); c.lineTo(sx + fx, topo + fy); c.lineTo(sx + meia + fx, base + fy); c.lineTo(sx + meia, base); c.closePath(); c.fill();
     c.strokeStyle = "#20221e"; c.lineWidth = 1;
-    for (let k = 1; k < 7; k++) { const u = k / 7; c.beginPath(); c.moveTo(sx + fx * u, topo + fy * u); c.lineTo(sx + meia + fx * u, base + fy * u); c.stroke(); }
+    for (let k = 1; k < 6; k++) { const u = k / 6; c.beginPath(); c.moveTo(sx + fx * u, topo + fy * u); c.lineTo(sx + meia + fx * u, base + fy * u); c.stroke(); }
     c.strokeStyle = "#3d3f3a"; c.beginPath(); c.moveTo(sx, topo); c.lineTo(sx + fx, topo + fy); c.stroke();
     c.restore();
     const rb = rng(77);
-    for (let i = 0; i < 40; i++) { const u = rb(), v2 = rb(); R(c, sx + fx * u + meia * v2, topo + fy * u + (base - topo) * v2, 1 + rb() * 3, 1, rb() < 0.5 ? "#232f1d" : "#2a3824"); }
-    // massa de concreto em A
+    for (let i = 0; i < 34; i++) { const u = rb(), v2 = rb(); R(c, sx + fx * u + meia * v2, topo + fy * u + alt * v2, 1 + rb() * 3, 1, rb() < 0.5 ? "#232f1d" : "#2a3824"); }
+    // massa de concreto em A (mais baixa: o Alan chega a um terço da altura)
     for (let y = topo; y < base; y++) {
-      const hw = Math.round(meia * (y - topo) / (base - topo)), d = y - topo;
+      const hw = Math.round(meia * (y - topo) / alt), d = y - topo;
       R(c, sx - hw, y, hw * 2, 1, "#3a3c37");
       if (hw > 6) {
-        R(c, sx - hw, y, 7, 1, d % 8 === 0 ? "#2a2c28" : "#4a4c46");
-        R(c, sx + hw - 7, y, 7, 1, d % 8 === 0 ? "#2a2c28" : "#43453f");
-        if (hw > 16) R(c, sx - hw + 7, y, hw * 2 - 14, 1, "#32342f");
+        R(c, sx - hw, y, 6, 1, d % 6 === 0 ? "#2a2c28" : "#4a4c46");
+        R(c, sx + hw - 6, y, 6, 1, d % 6 === 0 ? "#2a2c28" : "#43453f");
+        if (hw > 14) R(c, sx - hw + 6, y, hw * 2 - 12, 1, "#32342f");
       }
     }
     const r = rng(4242);
-    for (let i = 0; i < 70; i++) { // musgo
-      const yy = topo + 10 + r() * 90, hw = meia * (yy - topo) / 100, xx = sx - hw + r() * hw * 2;
+    for (let i = 0; i < 50; i++) { // musgo
+      const yy = topo + 8 + r() * (alt - 10), hw = meia * (yy - topo) / alt, xx = sx - hw + r() * hw * 2;
       R(c, xx, yy, 1 + r() * 3, 1, r() < 0.5 ? "#283521" : "#2f3d27");
     }
-    for (let i = 0; i < 6; i++) { let xx = sx - 30 + r() * 60, yy = GY - 90 + r() * 40; for (let k = 0; k < 10; k++) { R(c, xx, yy, 1, 1, "#22241f"); xx += r() < 0.5 ? 1 : -1; yy++; } }
+    for (let i = 0; i < 5; i++) { let xx = sx - 24 + r() * 48, yy = GY - 52 + r() * 20; for (let k = 0; k < 8; k++) { R(c, xx, yy, 1, 1, "#22241f"); xx += r() < 0.5 ? 1 : -1; yy++; } }
     // buraco no alto (luz da vela escapa)
-    disco(c, sx, GY - 74, 5.5, "#2c2e2a"); disco(c, sx, GY - 74, 4.5, "#080807");
-    disco(c, sx, GY - 72, 2.5, `rgba(255,150,60,${0.18 + 0.25 * fl})`);
+    disco(c, sx, GY - 45, 4.5, "#2c2e2a"); disco(c, sx, GY - 45, 3.5, "#080807");
+    disco(c, sx, GY - 44, 2, `rgba(255,150,60,${0.18 + 0.25 * fl})`);
+    // janelas pequenas com grade
+    for (const wx of [sx - 30, sx + 21]) {
+      const wy = GY - 22;
+      R(c, wx - 1, wy - 2, 11, 11, "#2a2c28"); R(c, wx - 1, wy - 2, 11, 1, "#4a4c46");
+      R(c, wx, wy, 9, 8, "#0d0a08"); R(c, wx, wy, 9, 8, `rgba(255,${120 + 40 * fl},50,${0.12 + 0.2 * fl})`);
+      for (const bx of [wx + 2, wx + 4, wx + 6]) R(c, bx, wy, 1, 8, "#55585a");
+      R(c, wx, wy + 3, 9, 1, "#4a4d50"); R(c, wx + 2, wy + 6, 1, 2, "#5a3520");
+    }
     // vão da entrada com pilares
-    R(c, sx - 30, GY - 52, 60, 5, "#45473f"); R(c, sx - 30, GY - 47, 60, 1, "#2a2b27");
-    R(c, sx - 22, GY - 55, 1, 3, "#5a3520"); R(c, sx + 17, GY - 55, 1, 4, "#5a3520");
-    R(c, sx - 26, GY - 47, 46, 47, "#0b0b0a");
-    R(c, sx - 28, GY - 47, 7, 47, "#3d3f3a"); R(c, sx + 21, GY - 47, 7, 47, "#3d3f3a");
-    R(c, sx - 28, GY - 47, 1, 47, "#4b4d47"); R(c, sx + 27, GY - 47, 1, 47, "#2a2c28");
+    const DH = 32, DW = 22, h2 = DW / 2;
+    R(c, sx - h2 - 6, GY - DH - 5, DW + 12, 4, "#45473f"); R(c, sx - h2 - 6, GY - DH - 1, DW + 12, 1, "#2a2b27");
+    R(c, sx - h2 + 1, GY - DH - 4, 1, 3, "#5a3520"); R(c, sx + h2 - 3, GY - DH - 4, 1, 4, "#5a3520");
+    R(c, sx - h2 - 1, GY - DH, DW + 2, DH, "#0b0b0a");
+    R(c, sx - h2 - 6, GY - DH, 5, DH, "#3d3f3a"); R(c, sx + h2 + 1, GY - DH, 5, DH, "#3d3f3a");
+    R(c, sx - h2 - 6, GY - DH, 1, DH, "#4b4d47"); R(c, sx + h2 + 5, GY - DH, 1, DH, "#2a2c28");
     // porta de ferro
     const ab = j.flags.porta ? Math.min(1, (t - j.flags.porta) / 1.2) : 0;
     const vaz = `rgba(255,${140 + 40 * fl},60,${0.35 + 0.45 * fl})`;
+    const pw = Math.round(DW * (1 - ab * 0.85)), py = GY - DH + 1;
     if (ab < 1) {
-      const pw = Math.round(30 * (1 - ab * 0.85));
-      R(c, sx - 15, GY - 43, pw, 43, "#2b2421");
-      for (let yy = GY - 40; yy < GY; yy += 8) { R(c, sx - 13, yy, 1, 1, "#4a3a2e"); if (pw > 26) R(c, sx + 12, yy, 1, 1, "#4a3a2e"); }
-      R(c, sx - 11, GY - 30, 3, 12, "#4a2d18"); R(c, sx + 2, GY - 38, 2, 20, "#3d2516"); R(c, sx - 4, GY - 12, 6, 3, "#55331b");
-      R(c, sx - 15 + pw, GY - 43, 1, 43, vaz); R(c, sx - 15, GY - 1, pw, 1, vaz); R(c, sx - 16, GY - 43, 1, 43, `rgba(255,150,60,${0.15 + 0.2 * fl})`);
+      R(c, sx - h2, py, pw, DH - 1, "#2b2421");
+      for (let yy = py + 3; yy < GY; yy += 7) { R(c, sx - h2 + 2, yy, 1, 1, "#4a3a2e"); if (pw > 18) R(c, sx + h2 - 3, yy, 1, 1, "#4a3a2e"); }
+      R(c, sx - h2 + 3, py + 8, 2, 9, "#4a2d18"); R(c, sx + 2, py + 4, 2, 14, "#3d2516"); R(c, sx - 3, GY - 9, 5, 2, "#55331b");
+      R(c, sx - h2 + pw, py, 1, DH - 1, vaz); R(c, sx - h2, GY - 1, pw, 1, vaz); R(c, sx - h2 - 1, py, 1, DH - 1, `rgba(255,150,60,${0.15 + 0.2 * fl})`);
     }
-    if (ab > 0) { const pw = Math.round(30 * (1 - ab * 0.85)); R(c, sx - 15 + pw, GY - 43, 30 - pw, 43, `rgba(255,${130 + 40 * fl},55,${(0.25 + 0.2 * fl) * ab})`); }
-    // painel numérico gasto
-    R(c, sx + 22, GY - 32, 6, 9, "#3a3c3f"); R(c, sx + 23, GY - 31, 4, 7, "#17181a");
-    for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) R(c, sx + 23 + b * 2, GY - 29 + a * 2, 1, 1, "#5d6064");
-    R(c, sx + 26, GY - 31, 1, 1, j.flags.porta ? "#3fbf55" : (Math.sin(t * 4) > 0 ? "#d03030" : "#501414"));
+    if (ab > 0) R(c, sx - h2 + pw, py, DW - pw, DH - 1, `rgba(255,${130 + 40 * fl},55,${(0.25 + 0.2 * fl) * ab})`);
+    // painel numérico gasto (no pilar da direita)
+    R(c, sx + h2 + 1, GY - 22, 5, 8, "#3a3c3f"); R(c, sx + h2 + 2, GY - 21, 3, 6, "#17181a");
+    for (let a = 0; a < 3; a++) R(c, sx + h2 + 2 + (a % 2) * 2, GY - 20 + a * 2, 1, 1, "#5d6064");
+    R(c, sx + h2 + 4, GY - 21, 1, 1, j.flags.porta ? "#3fbf55" : (Math.sin(t * 4) > 0 ? "#d03030" : "#501414"));
     // escombros
-    R(c, sx - 50, GY - 13, 22, 13, "#3c3e39"); R(c, sx - 50, GY - 13, 22, 1, "#4c4e48"); R(c, sx - 31, GY - 13, 3, 13, "#2b2d29");
-    R(c, sx - 56, GY - 5, 8, 5, "#353732"); R(c, sx + 34, GY - 6, 10, 6, "#3a3c37");
-    for (let k = -66; k < 66; k += 2) R(c, sx + k, GY - 2 - ((k * 7) & 3), 1, 4, "#15241a");
+    R(c, sx - 52, GY - 10, 16, 10, "#3c3e39"); R(c, sx - 52, GY - 10, 16, 1, "#4c4e48"); R(c, sx - 38, GY - 10, 2, 10, "#2b2d29");
+    R(c, sx - 58, GY - 4, 7, 4, "#353732"); R(c, sx + 40, GY - 5, 9, 5, "#3a3c37");
+    for (let k = -62; k < 62; k += 2) R(c, sx + k, GY - 2 - ((k * 7) & 3), 1, 4, "#15241a");
   },
   // ----- dentro do bunker -----
   vela(c, sx, e, t) {
@@ -833,10 +845,285 @@ const Desenho = {
     R(c, sx - 18, GY - 66, 36, 1, "#1a1a17");
   },
   porta(c, sx) { // entrada (por onde Alan veio)
-    R(c, sx - 14, GY - 46, 28, 46, "#0f1724"); R(c, sx - 14, GY - 46, 28, 46, "rgba(80,110,150,.15)");
-    R(c, sx - 16, GY - 48, 2, 48, "#2a2b27"); R(c, sx + 14, GY - 48, 2, 48, "#2a2b27");
+    R(c, sx - 11, GY - 34, 22, 34, "#0f1724"); R(c, sx - 11, GY - 34, 22, 34, "rgba(80,110,150,.15)");
+    R(c, sx - 13, GY - 36, 2, 36, "#2a2b27"); R(c, sx + 11, GY - 36, 2, 36, "#2a2b27"); R(c, sx - 13, GY - 36, 26, 2, "#2a2b27");
   },
 };
+// ----- dentro do bunker: bagunça, rádio, máquina de cifra, cama, armários -----
+Object.assign(Desenho, {
+  bagunca(c, sx, e) { // lixo no chão: papéis revirados, latas, garrafas, caixas, cacos
+    const r = rng(e.seed || e.x * 7 + 3), y = prof(e), w = e.w || 60;
+    for (let i = 0; i < (e.n || 16); i++) {
+      const px = Math.round(sx - w / 2 + r() * w), py = Math.round(y - 5 + r() * 8), k = r();
+      if (k < 0.5) { // papel
+        const cor = r() < 0.5 ? "#77735f" : "#8c8672", ww = 3 + (r() * 4 | 0);
+        R(c, px, py, ww, 2, cor); R(c, px + 1, py, ww - 2, 1, "#a19a83"); if (r() < 0.4) R(c, px + 1, py + 1, ww - 2, 1, "#4d4a3e");
+      } else if (k < 0.62) { R(c, px, py - 1, 2, 3, "#555a5e"); R(c, px, py - 1, 2, 1, "#7a7e83"); } // lata
+      else if (k < 0.72) { R(c, px, py, 5, 2, "#263d2a"); R(c, px + 5, py, 2, 1, "#355338"); R(c, px + 1, py, 2, 1, "#46704b"); } // garrafa caída
+      else if (k < 0.8) { R(c, px - 2, py - 6, 9, 7, "#33271b"); R(c, px - 2, py - 6, 9, 1, "#47382a"); R(c, px + 1, py - 4, 3, 1, "#1d150d"); } // caixa
+      else if (k < 0.88) { R(c, px, py, 6, 1, "#3e3024"); R(c, px + 1, py - 1, 1, 1, "#3e3024"); } // madeira
+      else { R(c, px, py, 1, 1, "#6b7a7f"); R(c, px + 2, py + 1, 1, 1, "#56656a"); } // cacos de vidro
+    }
+    if (e.cadeira) { // cadeira tombada
+      const cx = sx + (e.cadeira | 0), cy = y;
+      R(c, cx - 7, cy - 3, 10, 2, "#3a2a1c"); R(c, cx - 7, cy - 3, 10, 1, "#4b3726");
+      R(c, cx + 3, cy - 9, 2, 8, "#33251a"); R(c, cx - 7, cy - 1, 1, 2, "#2c2016"); R(c, cx + 1, cy - 1, 1, 2, "#2c2016");
+      R(c, cx - 9, cy - 5, 2, 1, "#2c2016"); R(c, cx - 1, cy - 5, 4, 1, "#2c2016");
+    }
+  },
+  radio(c, sx, e, t) { // rádio antigo com chave de Morse, numa mesa
+    const b = GY - 1;
+    R(c, sx - 24, b - 17, 48, 3, "#3b2b1d"); R(c, sx - 24, b - 17, 48, 1, "#4d3a28");
+    R(c, sx - 22, b - 14, 2, 14, "#2c2016"); R(c, sx + 20, b - 14, 2, 14, "#2c2016"); R(c, sx - 22, b - 6, 44, 1, "#241a12");
+    // rádio
+    R(c, sx - 21, b - 34, 22, 17, "#1c1b19"); R(c, sx - 21, b - 34, 22, 1, "#34322d"); R(c, sx - 21, b - 34, 1, 17, "#2a2825");
+    disco(c, sx - 14, b - 27, 3.5, "#bdb59b"); R(c, sx - 14, b - 29, 1, 3, "#2a2a2a");
+    for (let k = 0; k < 3; k++) { R(c, sx - 7 + k * 3, b - 23, 2, 2, "#4a4a46"); R(c, sx - 7 + k * 3, b - 23, 1, 1, "#8a8a84"); }
+    R(c, sx - 8, b - 31, 7, 3, "#2b1a0c"); R(c, sx - 8, b - 31, 7, 3, `rgba(255,150,60,${0.25 + 0.15 * Math.sin(t * 2)})`);
+    // transmissor ao lado, mais alto
+    R(c, sx + 2, b - 40, 15, 23, "#22211e"); R(c, sx + 2, b - 40, 15, 1, "#3a3833");
+    disco(c, sx + 9, b - 33, 2.5, "#c9c2a8"); R(c, sx + 9, b - 34, 1, 2, "#202020");
+    for (let k = 0; k < 2; k++) { R(c, sx + 5 + k * 6, b - 26, 2, 2, "#4a4a46"); }
+    R(c, sx + 14, b - 38, 1, 1, Math.sin(t * 1.3) > 0.6 ? "#d03030" : "#4a1414");
+    R(c, sx + 9, b - 48, 1, 8, "#5d6064"); R(c, sx + 7, b - 49, 5, 1, "#5d6064"); // antena
+    // chave de Morse na frente
+    R(c, sx + 4, b - 19, 12, 2, "#2a2a2a"); R(c, sx + 5, b - 20, 9, 1, "#9aa0a6"); R(c, sx + 6, b - 21, 6, 1, "#c5cbd0");
+    R(c, sx + 3, b - 22, 3, 2, "#111"); R(c, sx + 12, b - 22, 2, 2, "#8c9298");
+    // fone pendurado e fio
+    R(c, sx - 24, b - 15, 1, 6, "#151515"); R(c, sx - 26, b - 10, 3, 3, "#111"); R(c, sx + 16, b - 18, 6, 1, "#151515"); R(c, sx + 21, b - 17, 1, 8, "#151515");
+  },
+  maquinaCifra(c, sx, e) { // máquina de cifra de guerra (tampa aberta) numa escrivaninha
+    const b = GY - 1;
+    R(c, sx - 20, b - 16, 40, 3, "#3d2e1f"); R(c, sx - 20, b - 16, 40, 1, "#503d2a");
+    R(c, sx - 18, b - 13, 3, 13, "#2c2016"); R(c, sx + 15, b - 13, 3, 13, "#2c2016"); R(c, sx + 2, b - 13, 13, 9, "#2a1f15"); R(c, sx + 7, b - 10, 3, 1, "#6a5a3a");
+    // caixa
+    R(c, sx - 11, b - 24, 22, 8, "#161616"); R(c, sx - 11, b - 24, 22, 1, "#2e2e2e");
+    for (let k = 0; k < 7; k++) R(c, sx - 9 + k * 3, b - 21, 1, 1, "#cfcabb");
+    for (let k = 0; k < 6; k++) R(c, sx - 8 + k * 3, b - 19, 1, 1, "#9a968a");
+    R(c, sx - 9, b - 23, 6, 1, "#8c9298"); // rotores
+    // tampa aberta com as lâmpadas
+    R(c, sx - 11, b - 35, 22, 11, "#121212"); R(c, sx - 11, b - 35, 22, 1, "#2a2a2a");
+    for (let l = 0; l < 3; l++) for (let k = 0; k < 7; k++) R(c, sx - 9 + k * 3, b - 33 + l * 3, 1, 1, "#7d7a70");
+    R(c, sx - 14, b - 17, 5, 1, "#b0a890"); R(c, sx + 12, b - 17, 4, 1, "#a19a83"); // papéis em cima da mesa
+  },
+  cama(c, sx, e) { // cama hospitalar de guerra, de ferro
+    const b = GY + 3, metal = "#5b6165", esc = "#383c40";
+    // suporte de soro
+    R(c, sx - 32, b - 34, 1, 34, esc); R(c, sx - 35, b - 34, 7, 1, esc); R(c, sx - 34, b - 32, 3, 5, "#6f7a6c"); R(c, sx - 33, b - 27, 1, 6, "#4a524a"); R(c, sx - 34, b, 5, 1, esc);
+    // cabeceira e pés (tubos)
+    R(c, sx - 25, b - 26, 2, 26, metal); R(c, sx - 25, b - 26, 9, 2, metal); R(c, sx - 18, b - 26, 2, 26, metal);
+    for (let k = 0; k < 3; k++) R(c, sx - 22 + k * 2, b - 24, 1, 12, esc);
+    R(c, sx + 22, b - 19, 2, 19, metal); R(c, sx + 22, b - 19, 7, 2, metal); R(c, sx + 27, b - 19, 2, 19, metal);
+    R(c, sx - 23, b - 12, 47, 2, metal); R(c, sx - 23, b - 11, 47, 1, esc); // estrado
+    R(c, sx - 21, b - 6, 1, 6, esc); R(c, sx + 20, b - 6, 1, 6, esc); R(c, sx - 21, b - 6, 42, 1, esc);
+    for (const wx of [sx - 24, sx - 17, sx + 23, sx + 28]) disco(c, wx, b, 1.3, "#1d1f21");
+    // colchão manchado, travesseiro, cobertor caindo
+    R(c, sx - 16, b - 16, 38, 4, "#6e6857"); R(c, sx - 16, b - 16, 38, 1, "#837c69");
+    R(c, sx - 6, b - 15, 7, 2, "#54472f"); R(c, sx + 8, b - 14, 5, 2, "#4a1c16"); R(c, sx + 9, b - 15, 2, 1, "#5a2219");
+    R(c, sx - 15, b - 19, 9, 3, "#8a8574"); R(c, sx - 14, b - 19, 7, 1, "#a09a87");
+    R(c, sx + 2, b - 17, 16, 3, "#2f3a2c"); R(c, sx + 16, b - 15, 6, 7, "#2a3428"); R(c, sx + 20, b - 9, 4, 5, "#2a3428"); R(c, sx + 4, b - 17, 8, 1, "#3d4a39");
+  },
+  armarios(c, sx, e, t, j) { // fileira de armários de metal; um só está trancado
+    const n = e.n || 7, lw = 16, h = 46, b = GY - 1, x0 = Math.round(sx - n * lw / 2), r = rng(e.seed || 12);
+    for (let k = 0; k < n; k++) {
+      const x = x0 + k * lw, top = b - h, trancado = k === (e.trancado ?? 4);
+      const corpo = ["#3f4a3d", "#46503f", "#3b4638"][k % 3];
+      R(c, x, top, lw - 1, h, corpo); R(c, x, top, lw - 1, 1, "#5a6655"); R(c, x + lw - 2, top, 1, h, "#262d24");
+      const abertoAgora = trancado && (e.aberto || j.flags.armario);
+      const ab = trancado ? (e.aberto ? 1 : (j.flags.armario ? clamp((t - j.flags.armario) / 0.8, 0, 1) : 0)) : 1;
+      if (ab > 0) { // por dentro
+        R(c, x + 1, top + 2, lw - 3, h - 3, "#0c0d0b"); R(c, x + 1, top + 12, lw - 3, 1, "#2a3027");
+        if (!trancado) {
+          const q = r();
+          if (q < 0.35) { R(c, x + 3, top + 9, 6, 3, "#77735f"); R(c, x + 4, top + 9, 4, 1, "#8c8672"); }
+          if (q > 0.3 && q < 0.7) { R(c, x + 3, top + 34, 4, 9, "#1f1a14"); R(c, x + 3, top + 41, 7, 2, "#1f1a14"); } // bota
+          if (q > 0.6) { R(c, x + 8, top + 36, 2, 7, "#263d2a"); R(c, x + 8, top + 35, 2, 1, "#355338"); }
+          if (r() < 0.5) R(c, x + 2, top + 43, lw - 5, 1, "#5b5748");
+        } else if (!j.flags.folha) { R(c, x + 3, top + 14, 8, 10, "#cfc8b3"); R(c, x + 4, top + 16, 6, 1, "#6a6658"); R(c, x + 4, top + 18, 5, 1, "#6a6658"); }
+      }
+      if (ab < 1) { // porta fechada
+        const pw = Math.round((lw - 1) * (1 - ab));
+        R(c, x, top, pw, h, corpo); R(c, x, top, pw, 1, "#5a6655");
+        for (let v = 0; v < 4; v++) R(c, x + 3, top + 4 + v * 2, Math.max(0, pw - 6), 1, "#232a21"); // ventilação
+        R(c, x + 2, top + 30, Math.max(0, pw - 4), 1, "#2f382d");
+        if (pw > 10) { R(c, x + lw - 5, top + 22, 2, 6, "#7b8278"); // trinco
+          if (!abertoAgora) { R(c, x + lw - 6, top + 26, 4, 4, "#8a7438"); R(c, x + lw - 6, top + 26, 4, 1, "#b39a52"); R(c, x + lw - 5, top + 24, 2, 2, "#9aa0a6"); } }
+        R(c, x + 4, top + 12, Math.max(0, pw - 8), 3, "#7a7a6c"); // plaquinha
+      }
+      if (ab > 0) { // porta aberta, de lado
+        const dw = Math.max(1, Math.round(4 * ab));
+        R(c, x + lw - 1, top - 1, dw, h + 2, "#2f382d"); R(c, x + lw - 1, top - 1, 1, h + 2, "#56604f");
+      }
+      for (let k2 = 0; k2 < 3; k2++) R(c, x + 1 + r() * (lw - 4), top + r() * h, 1, 1 + r() * 3, "#5a3a22"); // ferrugem
+    }
+  },
+  papelChao(c, sx, e, t, j) { // papel no chão (de cor diferente)
+    if (j.flags["papel" + e.i]) return;
+    const y = prof(e);
+    R(c, sx - 4, y - 2, 9, 3, e.cor || "#93a7b0"); R(c, sx - 3, y - 2, 7, 1, "#b8c8cf"); R(c, sx - 2, y - 1, 5, 1, "#4c5a62");
+  },
+});
+// ----- vistas de perto do bunker -----
+function letrasVista(texto, x, y, tam, cor, alinhar = "center") {
+  ctx.save(); ctx.fillStyle = cor; ctx.font = `${tam}px VT323, monospace`; ctx.textAlign = alinhar; ctx.textBaseline = "middle";
+  ctx.fillText(texto, x, y); ctx.restore();
+}
+function mesaDePerto(topo) {
+  R(ctx, 0, 0, W, H, "#141512");
+  for (let y = 8; y < topo; y += 9) R(ctx, 0, y, W, 1, "#191a16");
+  R(ctx, 0, topo, W, H - topo, "#3a2a1c"); R(ctx, 0, topo, W, 2, "#4d3a28");
+  const r = rng(topo);
+  for (let i = 0; i < 40; i++) R(ctx, r() * W, topo + 3 + r() * (H - topo), 10 + r() * 40, 1, "#33251a");
+}
+function vistaRadio(j, t) {
+  mesaDePerto(150);
+  // rádio grande de madeira escura
+  R(ctx, 40, 34, 200, 118, "#1a1714"); R(ctx, 40, 34, 200, 3, "#2f2a24"); R(ctx, 40, 34, 3, 118, "#26221d");
+  R(ctx, 48, 44, 184, 100, "#211d19");
+  // mostrador redondo
+  disco(ctx, 150, 66, 16, "#3a3833"); disco(ctx, 150, 66, 13, "#d7d0b8");
+  for (let k = 0; k < 9; k++) { const a = Math.PI * (0.8 + k * 0.175); R(ctx, 150 + Math.cos(a) * 10, 66 + Math.sin(a) * 10, 1, 1, "#2a2a2a"); }
+  ctx.save(); ctx.strokeStyle = "#7a1f1a"; ctx.beginPath(); ctx.moveTo(150, 67); const ag = Math.PI * (1.3 + 0.05 * Math.sin(t * 2)); ctx.lineTo(150 + Math.cos(ag) * 11, 67 + Math.sin(ag) * 11); ctx.stroke(); ctx.restore();
+  // janela de frequência acesa
+  R(ctx, 64, 56, 56, 14, "#120a05"); R(ctx, 64, 56, 56, 14, `rgba(255,150,60,${0.3 + 0.12 * Math.sin(t * 3)})`);
+  for (let k = 0; k < 10; k++) R(ctx, 67 + k * 5, 58, 1, k % 2 ? 3 : 5, "#3a2008");
+  R(ctx, 88 + Math.sin(t * 0.7) * 10, 57, 1, 12, "#a02a1a");
+  // botões
+  for (const [bx, by, rr] of [[72, 104, 7], [100, 104, 7], [196, 70, 9], [196, 108, 9], [150, 112, 6]]) {
+    disco(ctx, bx, by, rr, "#0e0d0c"); disco(ctx, bx, by, rr - 2, "#2b2824"); R(ctx, bx - 1, by - rr + 2, 2, rr - 2, "#8a857a");
+  }
+  for (let k = 0; k < 6; k++) { R(ctx, 64 + k * 8, 128, 4, 4, "#6d7175"); R(ctx, 64 + k * 8, 128, 4, 1, "#a0a5aa"); }
+  R(ctx, 222, 46, 4, 4, Math.sin(t * 1.3) > 0.6 ? "#e03a2a" : "#4a1414");
+  // fone de ouvido em cima
+  ctx.save(); ctx.strokeStyle = "#0e0e0e"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(282, 60, 22, Math.PI, 0); ctx.stroke(); ctx.restore();
+  disco(ctx, 260, 64, 8, "#111"); disco(ctx, 304, 64, 8, "#111"); disco(ctx, 260, 64, 4, "#2a2a2a"); disco(ctx, 304, 64, 4, "#2a2a2a");
+  R(ctx, 252, 66, 16, 86, "#1a1714"); R(ctx, 296, 66, 16, 86, "#1a1714"); // suportes
+  // chave de Morse (cromada, pomo preto)
+  const pr = j.vista.morse && estado.t - j.vista.morse < 0.15 ? 2 : 0;
+  R(ctx, 236, 168, 110, 34, "#8d9399"); R(ctx, 236, 168, 110, 2, "#c9ced3"); R(ctx, 236, 200, 110, 2, "#5d6267"); // base cromada
+  R(ctx, 270, 162, 60, 14, "#121212"); // bloco preto
+  R(ctx, 256, 150 + pr, 80, 6, "#b9bfc4"); R(ctx, 256, 150 + pr, 80, 1, "#e6eaed"); // alavanca
+  disco(ctx, 252, 152 + pr, 9, "#0c0c0c"); disco(ctx, 252, 150 + pr, 6, "#1d1d1d"); R(ctx, 249, 146 + pr, 3, 2, "#3a3a3a"); // pomo
+  for (const [px, py] of [[300, 146], [326, 146], [286, 172], [334, 172]]) { disco(ctx, px, py, 4, "#a7adb2"); R(ctx, px - 1, py - 3, 2, 6, "#6d7378"); }
+  ctx.save(); ctx.strokeStyle = "#0c0c0c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(346, 186); ctx.bezierCurveTo(378, 180, 360, 140, 238, 140); ctx.stroke(); ctx.restore();
+}
+function vistaCifra(j, t) {
+  mesaDePerto(176);
+  const x0 = 62, x1 = 322;
+  // tampa aberta com as lâmpadas
+  R(ctx, x0, 8, x1 - x0, 82, "#131313"); R(ctx, x0, 8, x1 - x0, 2, "#2c2c2c"); R(ctx, x0 + 6, 14, x1 - x0 - 12, 70, "#191919");
+  const fileiras = ["QWERTZUIO", "ASDFGHJK", "PYXCVBNML"];
+  fileiras.forEach((f, l) => {
+    const n = f.length, esp = 26, ini = (x0 + x1) / 2 - (n - 1) * esp / 2;
+    for (let k = 0; k < n; k++) {
+      const cx = ini + k * esp, cy = 24 + l * 20, on = false;
+      disco(ctx, cx, cy, 8, "#0a0a0a"); disco(ctx, cx, cy, 6.5, on ? "#f2d27a" : "#cfccbf");
+      letrasVista(f[k], cx, cy + 1, 10, "#3a3832");
+    }
+  });
+  R(ctx, 238, 76, 54, 8, "#e9e4d6"); R(ctx, 239, 77, 52, 6, "#c83a2a"); // plaquinha vermelha
+  R(ctx, 90, 77, 46, 7, "#2a2a2a"); R(ctx, 91, 78, 44, 5, "#5d5d55");
+  // corpo e rotores
+  R(ctx, x0 - 4, 90, x1 - x0 + 8, 120, "#141414"); R(ctx, x0 - 4, 90, x1 - x0 + 8, 2, "#2f2f2f");
+  R(ctx, x0 + 4, 94, 140, 22, "#8f9396"); R(ctx, x0 + 4, 94, 140, 2, "#c2c6c9");
+  const pos = ["01", "24", "06"];
+  for (let k = 0; k < 3; k++) {
+    const rx = x0 + 30 + k * 40;
+    R(ctx, rx - 10, 92, 20, 26, "#5e6266"); for (let d = 0; d < 6; d++) R(ctx, rx + 10, 94 + d * 4, 3, 2, "#9aa0a5"); // dentes
+    R(ctx, rx - 7, 98, 14, 12, "#e8e4d8"); letrasVista(pos[k], rx, 104, 11, "#222");
+  }
+  R(ctx, x0 + 150, 96, 60, 18, "#1c1c1c"); R(ctx, x0 + 214, 100, 6, 10, "#55595c");
+  R(ctx, x0 + 4, 118, x1 - x0 - 8, 26, "#9c958a"); // placa das lâmpadas de baixo (lâmpadas brancas)
+  for (let k = 0; k < 13; k++) { disco(ctx, x0 + 18 + k * 18, 126, 3.5, "#efece3"); disco(ctx, x0 + 27 + k * 18, 137, 3.5, "#e7e3d8"); }
+  // teclado
+  fileiras.forEach((f, l) => {
+    const n = f.length, esp = 26, ini = (x0 + x1) / 2 - (n - 1) * esp / 2 + (l === 1 ? 6 : 0);
+    for (let k = 0; k < n; k++) {
+      const cx = ini + k * esp, cy = 152 + l * 16;
+      R(ctx, cx - 1, cy + 4, 3, 6, "#3a3a3a");
+      disco(ctx, cx, cy, 7.5, "#060606"); disco(ctx, cx, cy - 1, 6, "#2a2826");
+      letrasVista(f[k], cx, cy - 1, 10, "#e9e3cf");
+    }
+  });
+  // painel de plugues na frente
+  R(ctx, x0 - 4, 198, x1 - x0 + 8, 18, "#101010");
+  for (let k = 0; k < 13; k++) { const px = x0 + 8 + k * 19; R(ctx, px, 202, 3, 3, "#3a3a3a"); R(ctx, px + 6, 202, 3, 3, "#3a3a3a"); if (k % 3 === 0) { R(ctx, px - 1, 200, 11, 9, "#1c1c1c"); R(ctx, px + 1, 202, 7, 2, "#3e3e3e"); } }
+  ctx.save(); ctx.strokeStyle = "#0b0b0b"; ctx.lineWidth = 2;
+  for (let k = 0; k < 13; k += 3) { const px = x0 + 12 + k * 19; ctx.beginPath(); ctx.moveTo(px, 209); ctx.bezierCurveTo(px + 10, 240, px + 40, 240, px + 50, 209); ctx.stroke(); }
+  ctx.restore();
+}
+
+// cadeado de 5 letras no armário trancado
+const CAD = { x: 192, y: 118, larg: 150, alt: 72, roda: 22 };
+const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+function xRoda(k) { return CAD.x - 2 * (CAD.roda + 4) + k * (CAD.roda + 4); }
+function girarRoda(j, k, d) {
+  const v = j.vista, l = v.letras.split("");
+  l[k] = ABC[(ABC.indexOf(l[k]) + d + 26) % 26]; v.letras = l.join(""); v.sel = k; v.mudou = estado.t;
+  v.giro[k] = d; v.giroT[k] = estado.t;
+  j.flags.cadeado = v.letras; gravar();
+  Som.bip(1800 + d * 200, 0.02, "square", 0.025);
+}
+async function tentarCadeado(j) {
+  const v = j.vista; if (v.ocupado || v.letras === v.tentou) return;
+  v.ocupado = true; v.tentou = v.letras;
+  try {
+    const r = await falar({ resposta: v.letras });
+    if (r.correto && j.vista === v) {
+      localStorage.setItem(CHAVE_TOKEN, r.token);
+      v.abriu = estado.t; Som.bip(500, 0.08, "square", 0.04); setTimeout(() => Som.bip(260, 0.2, "sawtooth", 0.04), 120);
+      await espera(1500); fecharVista(j); passarDeFase(j, v.e, r); return;
+    }
+    Som.bip(120, 0.08, "square", 0.03);
+  } catch (err) { legenda(err.message); v.tentou = ""; }
+  v.ocupado = false;
+}
+function vistaCadeado(j, t) {
+  const v = j.vista;
+  // porta do armário de perto
+  R(ctx, 0, 0, W, H, "#3d483b");
+  for (let y = 0; y < H; y += 3) R(ctx, 0, y, W, 1, "#394437");
+  for (let k = 0; k < 6; k++) R(ctx, 40, 20 + k * 9, 110, 4, "#1d231c"); // ventilação
+  R(ctx, 300, 0, 4, H, "#262d24"); R(ctx, 304, 0, 80, H, "#424d40");
+  const rr = rng(5); for (let i = 0; i < 40; i++) R(ctx, rr() * W, rr() * H, 1 + rr() * 4, 1 + rr() * 6, "#5a3a22");
+  // trinco
+  R(ctx, 232, 40, 20, 40, "#7b8278"); R(ctx, 232, 40, 20, 2, "#a3aaa0"); R(ctx, 236, 48, 12, 12, "#1a1d19");
+  // arco do cadeado (sobe quando abre)
+  const sobe = v.abriu ? clamp((t - v.abriu) / 0.4, 0, 1) * 16 : 0;
+  ctx.save(); ctx.strokeStyle = "#9ea4a8"; ctx.lineWidth = 9; ctx.beginPath();
+  ctx.moveTo(CAD.x - 40, CAD.y - CAD.alt / 2 + 6 - sobe); ctx.lineTo(CAD.x - 40, CAD.y - CAD.alt / 2 - 22 - sobe);
+  ctx.arc(CAD.x, CAD.y - CAD.alt / 2 - 22 - sobe, 40, Math.PI, 0); ctx.lineTo(CAD.x + 40, CAD.y - CAD.alt / 2 + 6 - (sobe ? sobe + 8 : 0)); ctx.stroke();
+  ctx.strokeStyle = "#d3d8db"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(CAD.x, CAD.y - CAD.alt / 2 - 24 - sobe, 38, Math.PI * 1.15, Math.PI * 1.6); ctx.stroke(); ctx.restore();
+  // corpo de latão
+  const bx = CAD.x - CAD.larg / 2, by = CAD.y - CAD.alt / 2;
+  R(ctx, bx, by, CAD.larg, CAD.alt, "#8a7438"); R(ctx, bx, by, CAD.larg, 3, "#c2a65a"); R(ctx, bx, by + CAD.alt - 4, CAD.larg, 4, "#5e4e24");
+  R(ctx, bx, by, 3, CAD.alt, "#a88f4a"); R(ctx, bx + CAD.larg - 3, by, 3, CAD.alt, "#6a5828");
+  for (let i = 0; i < 30; i++) R(ctx, bx + rr() * CAD.larg, by + rr() * CAD.alt, 1 + rr() * 3, 1, "#6b5a2b");
+  // janela das rodas
+  R(ctx, xRoda(0) - CAD.roda / 2 - 5, CAD.y - 24, 5 * (CAD.roda + 4) + 6, 48, "#2a2312");
+  for (let k = 0; k < 5; k++) {
+    const cx = xRoda(k), sel = v.sel === k, d = v.giro[k] || 0, prog = clamp((t - (v.giroT[k] || 0)) / 0.12, 0, 1), off = (1 - prog) * 14 * d;
+    R(ctx, cx - CAD.roda / 2, CAD.y - 22, CAD.roda, 44, sel ? "#3b3b36" : "#2b2b27");
+    ctx.save(); ctx.beginPath(); ctx.rect(cx - CAD.roda / 2, CAD.y - 22, CAD.roda, 44); ctx.clip();
+    const i0 = ABC.indexOf(v.letras[k]);
+    for (const dd of [-2, -1, 0, 1, 2]) {
+      const ch = ABC[(i0 + dd + 26) % 26], yy = CAD.y + dd * 14 + off;
+      letrasVista(ch, cx, yy + 1, dd === 0 ? 18 : 14, dd === 0 ? "#efe6c8" : "#7d7868");
+    }
+    ctx.restore();
+    // sombras de cilindro
+    R(ctx, cx - CAD.roda / 2, CAD.y - 22, CAD.roda, 6, "rgba(0,0,0,.55)"); R(ctx, cx - CAD.roda / 2, CAD.y + 16, CAD.roda, 6, "rgba(0,0,0,.55)");
+    for (let y = CAD.y - 22; y < CAD.y + 22; y += 3) { R(ctx, cx - CAD.roda / 2, y, 1, 1, "#1a1a17"); R(ctx, cx + CAD.roda / 2 - 1, y, 1, 1, "#1a1a17"); }
+  }
+  R(ctx, xRoda(0) - CAD.roda / 2 - 5, CAD.y - 1, 5 * (CAD.roda + 4) + 6, 1, "rgba(200,170,90,.25)");
+  // fecho de cima (marca da linha)
+  R(ctx, xRoda(0) - CAD.roda / 2 - 8, CAD.y - 2, 3, 4, "#c2a65a"); R(ctx, xRoda(4) + CAD.roda / 2 + 5, CAD.y - 2, 3, 4, "#c2a65a");
+}
+function alvoCadeado(j, x, y) {
+  for (let k = 0; k < 5; k++) { const cx = xRoda(k); if (Math.abs(x - cx) <= CAD.roda / 2 + 1 && Math.abs(y - CAD.y) <= 24) return (y < CAD.y ? "c" : "b") + k; }
+  return null;
+}
+
 // ----- muro com o portão de grade (fase 1) -----
 const hash01 = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 // pedras irregulares presas ao mundo (muro de pedra)
@@ -969,6 +1256,7 @@ const bez = (a, b, c2, u) => (1 - u) ** 2 * a + 2 * (1 - u) * u * b + u * u * c2
 function abrirVista(j, tipo, e) {
   for (const k in teclas) teclas[k] = false;
   j.vista = { tipo, e, sel: null, anim: null, lift: {}, montes: [] };
+  if (tipo === "cadeado") Object.assign(j.vista, { letras: j.flags.cadeado || "AAAAA", sel: 0, giro: {}, giroT: {}, tentou: "" });
   if (tipo === "baldes") { // baldes carregados voltam para o chão, com a areia que tinham
     for (const cap of CAPS(e)) { const i = idxBalde(cap); if (i >= 0) { j.flags["b" + cap] = save.inventario[i].areia | 0; save.inventario[i] = null; } }
     gravar(); Inv.montar();
@@ -980,6 +1268,17 @@ function atualizarVista(j, dt) {
   const v = j.vista;
   if ((apertou.pausa || apertou.usar) && !v.anim && !v.ocupado) { fecharVista(j); return; }
   if (apertou.inv) Inv.alternar();
+  if (v.tipo === "cadeado") {
+    if (!v.ocupado && !v.abriu) {
+      if (apertou.esq) v.sel = (v.sel + 4) % 5;
+      if (apertou.dir) v.sel = (v.sel + 1) % 5;
+      if (apertou.cima) girarRoda(j, v.sel, -1);
+      if (apertou.baixo) girarRoda(j, v.sel, 1);
+      if (v.mudou && estado.t - v.mudou > 0.7) { v.mudou = 0; tentarCadeado(j); }
+    }
+    return;
+  }
+  if (v.tipo === "radio" || v.tipo === "cifra") return;
   for (const cap of CAPS(v.e)) { const alvo = v.sel === cap ? 12 : 0; v.lift[cap] = (v.lift[cap] || 0) + (alvo - (v.lift[cap] || 0)) * Math.min(1, dt * 10); }
   if (v.anim && estado.t - v.anim.t0 >= v.anim.dur) { const a = v.anim; v.anim = null; a.fim && a.fim(); montarAcoes(j); }
   for (const q of j.particulas) { q.vy += 160 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.v -= dt; }
@@ -1077,6 +1376,9 @@ function baldeParaFresta() {
 const BOTAO_FILL = { x: FRESTA.x - 60, y: FRESTA.y + 16, w: 32, h: 13 };
 function alvoVista(j, x, y) {
   const v = j.vista;
+  if (v.tipo === "cadeado") return v.ocupado || v.abriu ? null : alvoCadeado(j, x, y);
+  if (v.tipo === "radio") return Math.hypot(x - 252, y - 152) < 12 || (x > 256 && x < 336 && y > 146 && y < 160) ? "morse" : null;
+  if (v.tipo === "cifra") return null;
   if (v.tipo === "portao") {
     const b = BOTAO_FILL;
     return !v.ocupado && baldeParaFresta() && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h ? "fill" : null;
@@ -1091,6 +1393,9 @@ cv.addEventListener("click", (ev) => {
   const v = j.vista; if (v.anim || v.ocupado) return;
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
   const a = alvoVista(j, x, y);
+  if (v.tipo === "cadeado") { if (a) girarRoda(j, +a[1], a[0] === "c" ? -1 : 1); return; }
+  if (v.tipo === "radio") { if (a) { v.morse = estado.t; Som.bip(720, 0.12, "sine", 0.06); } return; }
+  if (v.tipo === "cifra") return;
   if (v.tipo === "portao") { if (a === "fill") despejarNaFresta(j, baldeParaFresta()); return; }
   if (a[0] === "b") {
     const cap = +a.slice(1);
@@ -1104,12 +1409,14 @@ cv.addEventListener("mousemove", (ev) => {
   const j = J; if (!j || !j.vista) { cv.classList.remove("mao"); return; }
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
   const a = alvoVista(j, x, y);
-  cv.classList.toggle("mao", j.vista.tipo === "portao" ? a === "fill" : (a[0] === "b" || !!j.vista.sel));
+  const tv = j.vista.tipo;
+  cv.classList.toggle("mao", tv === "cadeado" || tv === "radio" ? !!a : tv === "cifra" ? false : tv === "portao" ? a === "fill" : (a[0] === "b" || !!j.vista.sel));
 });
 
 function desenharVista(j, t) {
   const v = j.vista;
-  if (v.tipo === "baldes") vistaBaldes(j, t); else vistaPortao(j, t);
+  if (v.tipo === "baldes") vistaBaldes(j, t); else if (v.tipo === "portao") vistaPortao(j, t);
+  else if (v.tipo === "radio") vistaRadio(j, t); else if (v.tipo === "cifra") vistaCifra(j, t); else if (v.tipo === "cadeado") vistaCadeado(j, t);
   for (const q of j.particulas) R(ctx, q.x, q.y, 1, 1, q.cor);
   const g = ctx.createRadialGradient(W / 2, H / 2 + 10, 50, W / 2, H / 2, 240);
   g.addColorStop(0, "rgba(2,3,8,0)"); g.addColorStop(1, "rgba(2,3,8,.9)");
@@ -1277,7 +1584,7 @@ const INTERAGE = {
   capacete: (e) => ({ x: e.x, y: GY - 12 }),
   escotilha: (e) => ({ x: e.x, y: GY - 22 }),
   esqueleto: (e) => ({ x: e.x, y: GY - 6 }),
-  bunker: (e) => ({ x: e.x, y: GY - 60 }),
+  bunker: (e) => ({ x: e.x, y: GY - 40 }),
   muro: (e) => ({ x: e.x + 14, y: 100 }),
   areia: (e) => ({ x: e.x + 20, y: GY - 30 }),
   nota: (e) => ({ x: e.x, y: GY - 62 }),
@@ -1288,6 +1595,16 @@ const PROF = { carro: GY + 3, placa: GY, grade: GY, arvore: GY - 7, arvoreFolhas
   escotilha: GY - 6, capacete: GY + 11, esqueleto: GY + 17, areia: GY - 6, vela: GY + 2,
   arvoreGrossa: GY - 8, arbusto: GY - 4, pedra: GY - 4, toco: GY - 6 };
 const prof = (e) => e.y ?? PROF[e.tipo] ?? 0;
+Object.assign(PROF, { bagunca: GY + 8, radio: GY - 2, maquinaCifra: GY - 2, cama: GY + 1, armarios: GY - 3, papelChao: GY + 16 });
+const xTrancado = (e) => Math.round(e.x - (e.n || 7) * 16 / 2) + (e.trancado ?? 4) * 16 + 8;
+Object.assign(INTERAGE, {
+  radio: (e) => ({ x: e.x, y: GY - 40 }),
+  maquinaCifra: (e) => ({ x: e.x, y: GY - 38 }),
+  cama: (e) => ({ x: e.x, y: GY - 24 }),
+  armarios: (e) => ({ x: xTrancado(e), y: GY - 52 }),
+  papelChao: (e) => ({ x: e.x, y: prof(e) - 10 }),
+});
+
 const FAIXA = { floresta: [160, 200], interior: [174, 204] }; // onde o Alan pode andar (cima/baixo)
 
 function montarCena(cena) {
@@ -1372,7 +1689,7 @@ function desenharEscuridao(j, t) {
     const sx = e.x - j.camX, fl = luzVela(t + e.i);
     if (e.tipo === "bunker") {
       const ab = j.flags.porta ? 1 : 0;
-      cortar(sx, GY - 20, 34 + fl * 8 + ab * 20, 0.45 + ab * 0.3); cortar(sx, GY - 72, 12 + fl * 4, 0.4);
+      cortar(sx, GY - 16, 28 + fl * 6 + ab * 18, 0.45 + ab * 0.3); cortar(sx, GY - 44, 10 + fl * 3, 0.4); cortar(sx - 26, GY - 18, 8, 0.3); cortar(sx + 25, GY - 18, 8, 0.3);
       quentes.push([sx, GY - 20, 46 + fl * 10 + ab * 25, 0.13 + 0.06 * fl + ab * 0.1]);
     }
     if (e.tipo === "vela") { cortar(sx, GY - 20, 85 + fl * 14, 0.92); quentes.push([sx, GY - 20, 90 + fl * 14, 0.16 + 0.05 * fl]); }
@@ -1605,6 +1922,23 @@ function interagir(j, e) {
       break;
     case "nota":
       abrirPapel(e.html || "", null);
+      break;
+    case "papelChao":
+      if (f["papel" + e.i]) return;
+      if (!pegarPapel(e.papel)) { legenda("No room in the inventory."); return; }
+      f["papel" + e.i] = 1; gravar(); legenda(e.textoPegar || "You picked up a paper."); Som.bip(520, 0.06, "triangle", 0.04);
+      break;
+    case "radio":
+      abrirVista(j, "radio", e);
+      break;
+    case "maquinaCifra":
+      abrirVista(j, "cifra", e);
+      break;
+    case "armarios":
+      if (e.aberto) {
+        if (e.folha && !f.folha) { if (!pegarPapel(e.folha)) { legenda("No room in the inventory."); return; } f.folha = 1; gravar(); legenda("You took the sheet."); Som.bip(520, 0.06, "triangle", 0.04); }
+        else legenda(e.textoVazio || "Empty.");
+      } else if (!f.armario) abrirVista(j, "cadeado", e);
       break;
     case "enigma":
       abrirPergunta(j, e);
@@ -1899,9 +2233,12 @@ async function carregarFase() {
 }
 async function entrarNaFase(pacote) {
   localStorage.setItem(CHAVE_TOKEN, pacote.token);
-  if (save.fase !== pacote.fase) { save.fase = pacote.fase; save.x = null; save.y = null; }
-  gravar();
   const cena = pacote.cena || { tipo: "texto", html: pacote.html || "" };
+  const seguir = cena.continuar && J && estado.modo === "jogo"; // mesma sala: sem tela preta, Alan fica onde está
+  if (save.fase !== pacote.fase) { save.fase = pacote.fase; save.x = seguir ? Math.round(J.p.x) : null; save.y = seguir ? Math.round(J.p.y) : null; }
+  gravar();
+  $("celular").classList.remove("on");
+  if (seguir) { J = montarCena(cena); estado.modo = "jogo"; Inv.montar(); return; }
   $("menu").hidden = true; $("capitulos").hidden = true;
   if (cena.tipo === "texto") return mostrarCenaTexto(cena, pacote);
   J = montarCena(cena);
@@ -1932,6 +2269,9 @@ function passarDeFase(j, e, pacote) {
   } else if (e.tipo === "bunker") {
     j.flags.porta = estado.t; Som.bip(90, 0.6, "sawtooth", 0.05);
     setTimeout(() => { j.auto = { x: e.x, fim: async () => { j.oculto = true; await escurecer(); entrarNaFase(pacote); } }; }, 1300);
+  } else if (e.tipo === "armarios") { // o armário abre ali mesmo; a próxima fase continua na mesma sala
+    j.flags.armario = estado.t; Som.ruido(0.5, 300, 2, 0.12);
+    setTimeout(() => entrarNaFase(pacote), 1100);
   } else (async () => { await escurecer(); entrarNaFase(pacote); })();
 }
 
