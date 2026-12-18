@@ -1,113 +1,1448 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dark Riddle</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #111; color: #eee;
-           display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1rem; box-sizing: border-box; }
-    main { max-width: 40rem; width: 100%; text-align: center; }
-    #conteudo img { max-width: 100%; height: auto; }
-    form { display: flex; gap: .5rem; justify-content: center; margin-top: 1.5rem; }
-    input, button { font-size: 1rem; padding: .6rem .8rem; border-radius: 6px; border: 1px solid #444; }
-    input { background: #1c1c1c; color: #eee; min-width: 0; flex: 0 1 16rem; }
-    button { background: #333; color: #eee; cursor: pointer; }
-    #resultado { min-height: 1.5rem; margin-top: 1rem; }
-    #recomecar { margin-top: 3rem; background: none; border: none; color: #666; font-size: .85rem; text-decoration: underline; }
-    [hidden] { display: none !important; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DarkRiddle - Tomorrow's Cipher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root { --s: 3; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #tela {
+    position: absolute; left: 50%; top: 50%;
+    width: calc(384px * var(--s)); height: calc(216px * var(--s));
+    transform: translate(-50%, -50%);
+    font-family: 'VT323', monospace; color: #c3ccd6;
+    font-size: calc(var(--s) * 5.4px); line-height: 1.15;
+    user-select: none; -webkit-user-select: none; overflow: hidden;
+  }
+  #c { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .camada { position: absolute; inset: 0; }
+  [hidden] { display: none !important; }
+  button { font: inherit; }
+
+  /* ---------- menu ---------- */
+  #menu { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .titulo {
+    font-family: 'Press Start 2P', monospace; font-weight: normal;
+    font-size: 2.5em; margin: 0; color: #b9c6d2; letter-spacing: .04em;
+    text-shadow: 0 0 .35em rgba(70,110,150,.8), .1em .1em 0 #04060a;
+    animation: tremor 7s infinite steps(1);
+  }
+  .titulo span { color: #6f8aa4; }
+  .sub { margin-top: .55em; font-size: 1.35em; letter-spacing: .45em; color: #8095a9; text-shadow: 0 0 .3em #1d3347; min-height: 1.2em; }
+  @keyframes tremor {
+    0%, 91%, 100% { opacity: 1; transform: none; }
+    92% { opacity: .55; transform: translateX(.04em); }
+    93% { opacity: 1; }
+    95% { opacity: .35; transform: translateX(-.05em); }
+    96% { opacity: 1; transform: none; }
+  }
+  nav { display: flex; flex-direction: column; align-items: center; gap: .15em; margin-top: 2.4em; }
+  .btn {
+    background: none; border: 0; color: #a9b5c1; font-size: 1.35em; cursor: pointer;
+    padding: .05em .4em; letter-spacing: .08em;
+  }
+  .btn::before { content: '\00a0\00a0'; }
+  .btn::after { content: '\00a0\00a0'; }
+  .btn:not(:disabled):hover, .btn:not(:disabled):focus { color: #fff; outline: none; text-shadow: 0 0 .4em #6f9cc4; }
+  .btn:not(:disabled):hover::before, .btn:not(:disabled):focus::before { content: '\25B8\00a0'; }
+  .btn:disabled { color: #3a434d; cursor: not-allowed; }
+  .dica-teclas { position: absolute; bottom: .8em; left: 0; right: 0; text-align: center; color: #4f5c69; font-size: .85em; }
+
+  /* ---------- capítulos ---------- */
+  #capitulos { display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(2,4,8,.55); }
+  #capitulos h2 { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 1em; letter-spacing: .1em; color: #8ea3b6; margin: 0 0 1.4em; }
+  .cards { display: flex; gap: 1.2em; }
+  .card {
+    width: 11em; padding: .5em; background: rgba(8,12,18,.9); border: .12em solid #2a3541;
+    color: #b8c3ce; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: .3em;
+  }
+  .card canvas { width: 100%; image-rendering: pixelated; display: block; border: .08em solid #1c242d; }
+  .card .num { color: #6f8aa4; font-size: .85em; letter-spacing: .15em; }
+  .card .nome { font-size: 1.15em; min-height: 2.3em; }
+  .card:not(:disabled):hover, .card:not(:disabled):focus { outline: none; border-color: #7fa6c9; box-shadow: 0 0 .6em rgba(110,160,210,.35); color: #fff; }
+  .card:disabled { cursor: not-allowed; color: #4a5560; border-color: #1a2028; }
+  .card:disabled .num { color: #3c4752; }
+  #capitulos .voltar { margin-top: 1.6em; }
+
+  /* ---------- HUD ---------- */
+  #objetivo {
+    position: absolute; right: 0; top: 2.2em; max-width: 14em;
+    background: linear-gradient(90deg, rgba(6,9,15,.55), rgba(6,9,15,.9));
+    border-left: .18em solid #86a9c8; padding: .35em .9em .45em .7em;
+    transform: translateX(110%); transition: transform .6s ease;
+  }
+  #objetivo.on { transform: translateX(0); }
+  #objetivo .rot { font-size: .75em; letter-spacing: .2em; color: #86a9c8; }
+  #objetivo .txt { font-size: 1.1em; color: #e3e9ef; }
+  #legenda {
+    position: absolute; left: 50%; bottom: 4.4em; transform: translateX(-50%);
+    max-width: 70%; text-align: center; padding: .2em .7em; background: rgba(0,0,0,.62);
+    color: #e6e2d6; font-size: 1.1em; opacity: 0; transition: opacity .35s;
+  }
+  #legenda.on { opacity: 1; }
+  #inventario {
+    position: absolute; left: 50%; bottom: .4em; transform: translate(-50%, 150%);
+    transition: transform .4s ease; display: flex; flex-direction: column; align-items: center; gap: .25em;
+  }
+  #inventario.on { transform: translate(-50%, 0); }
+  #inv-info { display: flex; align-items: center; gap: .6em; min-height: 1.6em; background: rgba(0,0,0,.6); padding: 0 .6em; }
+  #inv-info:empty { visibility: hidden; }
+  #inv-info .acao { background: #24303b; border: .08em solid #5c7891; color: #dbe6ef; padding: 0 .5em; cursor: pointer; font-size: .95em; }
+  #inv-info .acao:hover, #inv-info .acao:focus { background: #33495c; outline: none; }
+  .slots { display: flex; gap: .2em; align-items: flex-end; }
+  .grupo { display: flex; flex-direction: column; align-items: center; gap: .05em; }
+  .grupo .rot { font-size: .7em; letter-spacing: .15em; color: #7d8d9c; }
+  .grupo .linha { display: flex; gap: .2em; }
+  .sep { width: .5em; }
+  .slot {
+    width: 2.6em; height: 2.6em; padding: 0; position: relative; cursor: pointer;
+    background: rgba(9,12,17,.88); border: .12em solid #2e3a46;
+  }
+  .slot.mao { border-color: #4b5d6e; }
+  .slot.sel { border-color: #d9c98a; box-shadow: 0 0 .4em rgba(217,201,138,.5); }
+  .slot canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+  .slot .k { position: absolute; left: .15em; top: 0; font-size: .6em; color: #56636f; }
+
+  /* ---------- telas sobrepostas ---------- */
+  .fundo-escuro { background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; }
+  #pausa .caixa { text-align: center; }
+  #pausa h2 { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 1.3em; color: #c4ced8; margin: 0 0 1em; letter-spacing: .15em; }
+  #pausa .obj { border-left: .18em solid #86a9c8; padding: .2em .8em; text-align: left; margin: 0 auto 1.6em; display: inline-block; background: rgba(10,15,22,.8); }
+  #pausa .obj .rot { font-size: .75em; letter-spacing: .2em; color: #86a9c8; }
+  #pausa .obj .txt { font-size: 1.2em; color: #fff; }
+  #pausa .controles { margin-top: 1.6em; color: #66737f; font-size: .85em; line-height: 1.4; }
+  #pausa nav { margin-top: 0; }
+
+  #fade { background: #000; opacity: 0; pointer-events: none; transition: opacity .9s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em; }
+  #fade.on { opacity: 1; pointer-events: auto; }
+  #fade .l1 { font-family: 'Press Start 2P', monospace; font-size: 1.4em; color: #b3c0cc; letter-spacing: .2em; }
+  #fade .l { font-size: 1.2em; color: #7c8b99; letter-spacing: .12em; }
+
+  /* painel de senha */
+  .teclado {
+    background: linear-gradient(160deg, #3b352e, #26221e 55%, #2f2620);
+    border: .25em solid #1a1714; box-shadow: inset 0 0 1.2em rgba(0,0,0,.8), 0 0 2em rgba(0,0,0,.9);
+    padding: 1em 1.1em; width: 10.5em; position: relative;
+  }
+  .teclado::after { /* ferrugem */
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 80% 15%, rgba(120,60,20,.35), transparent 35%),
+                radial-gradient(circle at 15% 85%, rgba(100,50,20,.3), transparent 30%);
+  }
+  .visor {
+    background: #0b140d; color: #6cc477; font-size: 1.9em; letter-spacing: .3em; text-align: center;
+    padding: .1em 0 .1em .3em; margin-bottom: .45em; text-shadow: 0 0 .35em rgba(108,196,119,.7);
+    border: .1em solid #050805; min-height: 1.15em; animation: visor 3s infinite steps(1);
+  }
+  .visor.erro { color: #d9524a; text-shadow: 0 0 .35em rgba(217,82,74,.8); }
+  @keyframes visor { 0%, 87%, 100% { opacity: 1; } 88% { opacity: .5; } 90% { opacity: .9; } }
+  .teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3em; position: relative; z-index: 1; }
+  .tecla {
+    background: #4a443d; color: #cfc5b2; border: 0; border-bottom: .18em solid #1f1b17;
+    font-size: 1.4em; padding: .05em 0; cursor: pointer;
+  }
+  .tecla:active { transform: translateY(.08em); border-bottom-width: .1em; }
+  .tecla:hover { background: #57504a; }
+  .tecla.gasta { color: #8c8374; background: #3f3a34; }
+  .tecla.ok { background: #3c4a3a; }
+  .teclado .msg { margin-top: .5em; text-align: center; font-size: .9em; color: #8a8072; min-height: 1.2em; position: relative; z-index: 1; }
+  .tremer { animation: tremer .35s; }
+  @keyframes tremer { 20% { transform: translateX(-.3em); } 40% { transform: translateX(.3em); } 60% { transform: translateX(-.2em); } 80% { transform: translateX(.15em); } }
+
+  .papel {
+    background: #cdc4aa; color: #2b261d; max-width: 22em; padding: 1em 1.2em; transform: rotate(-1deg);
+    box-shadow: 0 0 2em rgba(0,0,0,.9); font-size: 1.15em; position: relative;
+  }
+  .papel h1, .papel h2 { margin: 0 0 .4em; font-weight: normal; }
+  .papel img { max-width: 100%; }
+  .fechar-dica { margin-top: .7em; font-size: .8em; color: #6b6352; text-align: right; }
+  .resposta { display: flex; gap: .4em; margin-top: .8em; }
+  .resposta input {
+    flex: 1; min-width: 0; font: inherit; background: #15130f; color: #e6dcc4; border: .1em solid #4b4335; padding: .1em .4em;
+  }
+  .resposta button { font: inherit; background: #3b3328; color: #e6dcc4; border: .1em solid #5b4f3d; padding: 0 .6em; cursor: pointer; }
+  .resposta-msg { min-height: 1.2em; margin-top: .3em; font-size: .9em; }
+  .caixa-escura { background: rgba(8,11,16,.95); border: .12em solid #34414e; padding: 1em 1.3em; max-width: 24em; text-align: center; }
+  .caixa-escura p { margin: .2em 0 .8em; }
+  .caixa-escura nav { margin-top: .5em; flex-direction: row; justify-content: center; gap: 1em; }
+  .analise { display: flex; gap: 1em; align-items: center; text-align: left; }
+  .analise canvas { width: 7em; image-rendering: pixelated; background: #0c0f13; border: .1em solid #2c3640; }
+  .analise .nome { font-size: 1.3em; color: #fff; }
+  .analise .desc { color: #aeb9c3; margin: .3em 0; }
+  .analise .baixou { color: #7fa6c9; font-size: .85em; }
+  #cenaTexto .papel { transform: none; text-align: center; max-width: 26em; }
+</style>
 </head>
 <body>
-  <main>
-    <div id="conteudo">Carregando...</div>
+<div id="tela">
+  <canvas id="c" width="384" height="216"></canvas>
 
-    <form id="form" hidden>
-      <input id="resposta" autocomplete="off" placeholder="Sua resposta" required>
-      <button type="submit">Enviar</button>
-    </form>
-    <p id="resultado" aria-live="polite"></p>
+  <div id="hud" class="camada" hidden>
+    <div id="objetivo"><div class="rot">NOVO OBJETIVO</div><div class="txt"></div></div>
+    <div id="legenda"></div>
+    <div id="inventario">
+      <div id="inv-info"></div>
+      <div class="slots">
+        <div class="grupo"><div class="rot">MÃOS</div><div class="linha" id="inv-maos"></div></div>
+        <div class="sep"></div>
+        <div class="grupo"><div class="rot">MOCHILA</div><div class="linha" id="inv-mochila"></div></div>
+      </div>
+    </div>
+  </div>
 
-    <button id="recomecar" type="button" hidden>Recomeçar do início</button>
-  </main>
+  <div id="menu" class="camada">
+    <h1 class="titulo">Dark<span>Riddle</span></h1>
+    <div class="sub" id="subtitulo">Tomorrow's Cipher</div>
+    <nav>
+      <button class="btn nav" id="bt-novo">New Game</button>
+      <button class="btn nav" id="bt-continuar" disabled>Continue</button>
+    </nav>
+    <div class="dica-teclas">↑ ↓ Enter</div>
+  </div>
 
-  <script>
-    // Endereço do Worker (o mesmo que você já usava antes).
-    const WORKER_URL = "https://enigmas-validador.dark-riddle-game.workers.dev/";
+  <div id="capitulos" class="camada" hidden>
+    <h2>CHAPTERS</h2>
+    <div class="cards">
+      <button class="card nav" id="cap1"><canvas width="96" height="54"></canvas><span class="num">CHAPTER 1</span><span class="nome">1987 - The Beginning</span></button>
+      <button class="card nav" disabled><canvas width="96" height="54"></canvas><span class="num">CHAPTER 2</span><span class="nome">???</span></button>
+      <button class="card nav" disabled><canvas width="96" height="54"></canvas><span class="num">CHAPTER 3</span><span class="nome">???</span></button>
+    </div>
+    <button class="btn nav voltar" id="bt-voltar">Back</button>
+  </div>
 
-    // Onde o progresso do jogador fica guardado no navegador dele.
-    const CHAVE = "dark-riddle-progresso";
+  <div id="pausa" class="camada fundo-escuro" hidden>
+    <div class="caixa">
+      <h2>PAUSADO</h2>
+      <div class="obj"><div class="rot">OBJETIVO</div><div class="txt" id="pausa-obj"></div></div>
+      <nav>
+        <button class="btn nav" id="bt-retomar">Continuar</button>
+        <button class="btn nav" id="bt-sair">Menu principal</button>
+      </nav>
+      <div class="controles">
+        ← → andar &nbsp;·&nbsp; ↓ agachar (segure) &nbsp;·&nbsp; E interagir<br>
+        I inventário &nbsp;·&nbsp; F lanterna &nbsp;·&nbsp; P pausar &nbsp;·&nbsp; M som
+      </div>
+    </div>
+  </div>
 
-    const conteudo = document.getElementById("conteudo");
-    const form = document.getElementById("form");
-    const campo = document.getElementById("resposta");
-    const resultado = document.getElementById("resultado");
-    const botao = form.querySelector("button");
-    const recomecar = document.getElementById("recomecar");
+  <div id="modal" class="camada fundo-escuro" hidden></div>
+  <div id="cenaTexto" class="camada fundo-escuro" hidden></div>
+  <div id="fade" class="camada"></div>
+</div>
 
-    async function falarComServidor(dados) {
-      const r = await fetch(WORKER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: localStorage.getItem(CHAVE) || "", ...dados }),
+<script>
+"use strict";
+// =====================================================================================
+//  CONFIGURAÇÃO
+// =====================================================================================
+// Endereço do seu Worker na Cloudflare (o mesmo que você já usava).
+const WORKER_URL = "https://enigmas-validador.dark-riddle-game.workers.dev/";
+
+const CHAVE_TOKEN = "darkriddle-token"; // comprovante assinado pelo servidor (em qual fase o jogador está)
+const CHAVE_SAVE = "darkriddle-save";   // inventário e o que o jogador já fez em cada fase
+
+// O jogo no GitHub só sabe DESENHAR. Quais fases existem, o que tem em cada uma,
+// os textos e a ordem vêm do servidor, que só entrega a próxima fase para quem acertou.
+
+const W = 384, H = 216, GY = 172; // resolução interna e linha do chão
+const tela = document.getElementById("tela");
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+const $ = (id) => document.getElementById(id);
+
+// =====================================================================================
+//  UTILITÁRIOS
+// =====================================================================================
+function novoCanvas(w, h) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d"); x.imageSmoothingEnabled = false; return [c, x];
+}
+function rng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function R(c, x, y, w, h, cor) { c.fillStyle = cor; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function disco(c, cx, cy, rad, cor, achatar = 1) {
+  c.fillStyle = cor;
+  const r = Math.floor(rad);
+  for (let y = -r; y <= r; y++) {
+    const hw = Math.floor(Math.sqrt(rad * rad - y * y));
+    c.fillRect(Math.round(cx - hw), Math.round(cy + y * achatar), hw * 2 + 1, Math.max(1, Math.ceil(achatar)));
+  }
+}
+function sprite(c, linhas, paleta, x, y, esc = 1, espelhar = false) {
+  const w = linhas[0].length;
+  for (let j = 0; j < linhas.length; j++) for (let i = 0; i < w; i++) {
+    const ch = linhas[j][i]; if (ch === ".") continue;
+    const ii = espelhar ? w - 1 - i : i;
+    c.fillStyle = paleta[ch]; c.fillRect(x + ii * esc, y + j * esc, esc, esc);
+  }
+}
+// fonte 3x5 para números arranhados e a tecla E
+const FONTE = {
+  0: ["111", "101", "101", "101", "111"], 1: ["010", "110", "010", "010", "111"],
+  2: ["111", "001", "111", "100", "111"], 3: ["111", "001", "111", "001", "111"],
+  4: ["101", "101", "111", "001", "001"], 5: ["111", "100", "111", "001", "111"],
+  6: ["111", "100", "111", "101", "111"], 7: ["111", "001", "010", "010", "010"],
+  8: ["111", "101", "111", "101", "111"], 9: ["111", "101", "111", "001", "111"],
+  E: ["111", "100", "111", "100", "111"],
+};
+function letra(c, ch, x, y, cor, esc = 1, tremido = 0) {
+  const g = FONTE[ch]; if (!g) return;
+  c.fillStyle = cor;
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (g[j][i] === "1") {
+    const dx = tremido && ((i * 7 + j * 3) % 5 === 0) ? 1 : 0;
+    c.fillRect(Math.round(x + i * esc + dx * (esc > 1 ? 1 : 0)), Math.round(y + j * esc), esc, esc);
+  }
+}
+
+// =====================================================================================
+//  SERVIDOR
+// =====================================================================================
+async function falar(dados) {
+  let r;
+  try {
+    r = await fetch(WORKER_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: localStorage.getItem(CHAVE_TOKEN) || "", ...dados }),
+    });
+  } catch { throw new Error("Não foi possível falar com o servidor."); }
+  let json = {};
+  try { json = await r.json(); } catch {}
+  if (json.reiniciar) localStorage.removeItem(CHAVE_TOKEN);
+  if (!r.ok) { const e = new Error(json.erro || "Erro no servidor."); e.reiniciar = !!json.reiniciar; throw e; }
+  return json;
+}
+
+// =====================================================================================
+//  SAVE (só o que não dá vantagem: inventário, objetos já usados, posição)
+// =====================================================================================
+function saveNovo() { return { v: 1, capitulo: 1, fase: 0, inventario: Array(7).fill(null), flags: {}, objetivo: "", x: null, lanternaLigada: true }; }
+let save = lerSave() || saveNovo();
+function lerSave() { try { const s = JSON.parse(localStorage.getItem(CHAVE_SAVE)); return s && s.v === 1 ? s : null; } catch { return null; } }
+function gravar() { try { localStorage.setItem(CHAVE_SAVE, JSON.stringify(save)); } catch {} }
+const temSave = () => !!localStorage.getItem(CHAVE_TOKEN);
+
+// =====================================================================================
+//  SOM (simples, gerado na hora)
+// =====================================================================================
+const Som = {
+  ac: null, mudo: false, vento: null,
+  iniciar() {
+    if (this.ac) return;
+    try { this.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+    const ac = this.ac, n = ac.sampleRate * 3, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    let last = 0; for (let i = 0; i < n; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420;
+    const g = ac.createGain(); g.gain.value = 0.0;
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 0.025;
+    lfo.connect(lg); lg.connect(g.gain); lfo.start();
+    src.connect(lp); lp.connect(g); g.connect(ac.destination); src.start();
+    this.vento = g; this.ajustar();
+  },
+  ajustar() { if (this.vento) this.vento.gain.setTargetAtTime(this.mudo ? 0 : 0.05, this.ac.currentTime, 0.5); },
+  bip(f = 880, dur = 0.06, tipo = "square", vol = 0.05) {
+    if (!this.ac || this.mudo) return;
+    const o = this.ac.createOscillator(), g = this.ac.createGain();
+    o.type = tipo; o.frequency.value = f; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.0001, this.ac.currentTime + dur);
+    o.connect(g); g.connect(this.ac.destination); o.start(); o.stop(this.ac.currentTime + dur);
+  },
+};
+
+// =====================================================================================
+//  ENTRADA (teclado)
+// =====================================================================================
+const teclas = {}, apertou = {};
+const MAPA = {
+  ArrowLeft: "esq", KeyA: "esq", ArrowRight: "dir", KeyD: "dir", ArrowDown: "baixo", KeyS: "baixo",
+  KeyE: "usar", KeyI: "inv", KeyP: "pausa", Escape: "pausa", KeyF: "lanterna", KeyM: "som",
+  Digit1: "s1", Digit2: "s2", Digit3: "s3", Digit4: "s4", Digit5: "s5", Digit6: "s6", Digit7: "s7",
+};
+addEventListener("keydown", (ev) => {
+  if (ev.target && ev.target.tagName === "INPUT") return;
+  const a = MAPA[ev.code];
+  if (modalTecla && modalTecla(ev)) { ev.preventDefault(); return; }
+  if (a) { if (!teclas[a]) apertou[a] = true; teclas[a] = true; }
+  if (ev.code.startsWith("Arrow") || ev.code === "Space") ev.preventDefault();
+  navMenu(ev);
+});
+addEventListener("keyup", (ev) => { const a = MAPA[ev.code]; if (a) teclas[a] = false; });
+addEventListener("blur", () => { for (const k in teclas) teclas[k] = false; });
+let modalTecla = null; // quando um painel está aberto, ele recebe as teclas
+
+// navegação com setas nos menus (botões com a classe .nav dentro da camada visível)
+function navMenu(ev) {
+  const camadas = ["modal", "pausa", "capitulos", "menu"].map($).filter((el) => !el.hidden);
+  if (!camadas.length || estado.modo === "jogo" && camadas[0].id !== "pausa" && camadas[0].id !== "modal") return;
+  const itens = [...camadas[0].querySelectorAll(".nav:not(:disabled)")];
+  if (!itens.length) return;
+  const i = itens.indexOf(document.activeElement);
+  const prox = ["ArrowDown", "ArrowRight", "KeyS", "KeyD"].includes(ev.code);
+  const ant = ["ArrowUp", "ArrowLeft", "KeyW", "KeyA"].includes(ev.code);
+  if (prox || ant) {
+    ev.preventDefault();
+    const n = i < 0 ? 0 : (i + (prox ? 1 : -1) + itens.length) % itens.length;
+    itens[n].focus(); Som.bip(520, 0.03, "square", 0.02);
+  }
+}
+
+// =====================================================================================
+//  ESCALA DA TELA
+// =====================================================================================
+function ajustarTela() {
+  let s = Math.min(innerWidth / W, innerHeight / H);
+  if (s >= 2 && Math.floor(s) / s > 0.88) s = Math.floor(s);
+  tela.style.setProperty("--s", s);
+}
+addEventListener("resize", ajustarTela); ajustarTela();
+
+// =====================================================================================
+//  ARTE: céu, floresta ao fundo, chão
+// =====================================================================================
+const CEU = (() => {
+  const [c, x] = novoCanvas(W, H);
+  const g = x.createLinearGradient(0, 0, 0, 160);
+  g.addColorStop(0, "#04060d"); g.addColorStop(0.55, "#0a1222"); g.addColorStop(1, "#16223a");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const r = rng(77);
+  for (let i = 0; i < 90; i++) { const sx = r() * W, sy = r() * 110; R(x, sx, sy, 1, 1, `rgba(200,215,235,${0.15 + r() * 0.45})`); }
+  // lua
+  const lx = 300, ly = 30;
+  const halo = x.createRadialGradient(lx, ly, 4, lx, ly, 60);
+  halo.addColorStop(0, "rgba(160,185,210,.28)"); halo.addColorStop(1, "rgba(160,185,210,0)");
+  x.fillStyle = halo; x.fillRect(0, 0, W, 120);
+  disco(x, lx, ly, 9, "#c4ced8"); disco(x, lx + 3, ly - 2, 7.5, "#d7dfe6");
+  R(x, lx - 4, ly + 1, 2, 2, "#aab6c2"); R(x, lx + 2, ly + 4, 3, 2, "#b2bdc8"); R(x, lx - 1, ly - 4, 2, 1, "#b9c4ce");
+  return c;
+})();
+
+function pinheiro(c, x, base, h, cor, borda, r) {
+  const topo = base - h, camadas = 3 + Math.floor(r() * 3), larg = h * (0.2 + r() * 0.06);
+  R(c, x - 1, base - h * 0.2, 3, h * 0.2, cor);
+  for (let y = 0; y < h * 0.86; y++) {
+    const t = y / (h * 0.86), tp = (t * camadas) % 1;
+    const hw = Math.max(0, Math.round((1 + t * larg) * (0.4 + tp * 0.6)) + (r() < 0.25 ? 1 : 0));
+    R(c, x - hw, topo + y, hw * 2 + 1, 1, cor);
+    if (borda && hw > 1 && r() < 0.8) R(c, x + hw, topo + y, 1, 1, borda);
+  }
+}
+function arvoreCopa(c, x, base, h, cor, borda, tronco, r) {
+  R(c, x - 2, base - h * 0.55, 4, h * 0.55, tronco);
+  const cy = base - h * 0.68, rad = h * 0.28;
+  for (let i = 0; i < 8; i++) {
+    const a = r() * Math.PI * 2, d = r() * rad * 0.55;
+    const px = x + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.8, rr = rad * (0.45 + r() * 0.3);
+    if (borda) disco(c, px + 1, py - 1, rr, borda);
+    disco(c, px, py, rr, cor);
+  }
+}
+function camadaFundo(largura, fator, tipo, seed) {
+  const w = Math.ceil(W + Math.max(0, largura - W) * fator) + 4;
+  const [c, x] = novoCanvas(w, H);
+  const r = rng(seed);
+  if (tipo === "longe") {
+    for (let px = -10; px < w + 10; px += 5 + r() * 9) pinheiro(x, px, 152, 38 + r() * 44, "#0c1420", r() < 0.3 ? "#111b29" : null, r);
+    const g = x.createLinearGradient(0, 118, 0, 156);
+    g.addColorStop(0, "rgba(110,135,165,0)"); g.addColorStop(1, "rgba(110,135,165,.13)");
+    x.fillStyle = g; x.fillRect(0, 118, w, 40);
+  } else {
+    for (let px = -10; px < w + 10; px += 16 + r() * 34) {
+      if (r() < 0.6) pinheiro(x, px, 158, 75 + r() * 60, "#0d181a", "#162427", r);
+      else arvoreCopa(x, px, 158, 80 + r() * 45, "#0f1b19", "#172723", "#0b1213", r);
+    }
+    const g = x.createLinearGradient(0, 130, 0, 160);
+    g.addColorStop(0, "rgba(90,115,140,0)"); g.addColorStop(1, "rgba(90,115,140,.1)");
+    x.fillStyle = g; x.fillRect(0, 130, w, 32);
+  }
+  return c;
+}
+function chaoFloresta(largura, seed) {
+  const [c, x] = novoCanvas(largura, H);
+  const r = rng(seed);
+  // grama de trás
+  for (let px = 0; px < largura; px++) {
+    const topo = 150 + Math.round(Math.sin(px * 0.05) * 1.5 + r() * 2);
+    R(x, px, topo, 1, 22, "#111d17");
+    if (r() < 0.35) R(x, px, topo - 1 - Math.floor(r() * 4), 1, 3, r() < 0.5 ? "#16271d" : "#0f1a14");
+  }
+  // caminho de terra
+  for (let px = 0; px < largura; px++) {
+    const a = 161 + Math.round(Math.sin(px * 0.031) * 1.2 + r() * 1.2);
+    const b = 181 + Math.round(Math.sin(px * 0.023 + 1) * 1.5 + r() * 1.2);
+    R(x, px, a, 1, b - a, "#272522");
+    R(x, px, a, 1, 1, "#2f2c28");
+    if (r() < 0.5) R(x, px, 167, 1, 1, "#201e1b");
+    if (r() < 0.5) R(x, px, 176, 1, 1, "#201e1b");
+  }
+  for (let i = 0; i < largura / 3; i++) R(x, r() * largura, 162 + r() * 18, 1 + (r() < 0.3), 1, r() < 0.5 ? "#36322d" : "#3f3a34");
+  // poças refletindo a lua
+  for (let i = 0; i < largura / 280; i++) {
+    const px = 80 + r() * (largura - 160), py = 168 + r() * 8, w = 10 + r() * 14;
+    disco(x, px, py, w / 2, "#131a24", 0.25); R(x, px - w / 4, py, w / 3, 1, "#26344a");
+  }
+  // grama da frente
+  for (let px = 0; px < largura; px++) {
+    const topo = 180 + Math.round(Math.sin(px * 0.04 + 2) * 1.5 + r() * 2);
+    R(x, px, topo, 1, H - topo, "#0c150f");
+    if (r() < 0.45) { const hh = 2 + Math.floor(r() * 7); R(x, px, topo - hh, 1, hh, r() < 0.5 ? "#132118" : "#0f1a13"); }
+  }
+  for (let i = 0; i < largura / 40; i++) { // samambaias
+    const fx = r() * largura, fy = 196 + r() * 14;
+    for (let k = -4; k <= 4; k++) R(x, fx + k * 2, fy - (4 - Math.abs(k)) * 1.5, 1, 4, "#122019");
+  }
+  return c;
+}
+function paredeBunker(largura, seed) {
+  const [c, x] = novoCanvas(largura, H);
+  const r = rng(seed);
+  R(x, 0, 0, largura, H, "#0d0d0c");
+  // parede de concreto
+  R(x, 0, 26, largura, GY - 26, "#24251f");
+  for (let y = 30; y < GY; y += 7) R(x, 0, y, largura, 1, "#1f201b");
+  for (let px = 30 + r() * 30; px < largura; px += 40 + r() * 30) R(x, px, 26, 1, GY - 26, "#1b1c18");
+  for (let i = 0; i < largura / 12; i++) { // manchas de umidade
+    const px = r() * largura, py = 28 + r() * 30, h = 15 + r() * 60;
+    R(x, px, py, 1 + r() * 2, h, "rgba(10,12,8,.35)");
+  }
+  for (let i = 0; i < largura / 8; i++) R(x, r() * largura, GY - 6 - r() * 10, 2, 1, "#1f2b1b"); // musgo
+  for (let i = 0; i < largura / 60; i++) { // rachaduras
+    let px = r() * largura, py = 40 + r() * 60;
+    for (let k = 0; k < 14; k++) { R(x, px, py, 1, 1, "#121310"); px += r() < 0.5 ? 1 : 0; py += 1; }
+  }
+  // teto inclinado (estrutura em A)
+  for (let y = 0; y < 26; y++) R(x, 0, y, largura, 1, y > 22 ? "#1a1a17" : "#111110");
+  for (let px = 20; px < largura; px += 70) R(x, px, 0, 6, 26, "#181815");
+  // chão
+  R(x, 0, GY - 4, largura, H - GY + 4, "#161613");
+  R(x, 0, GY - 4, largura, 1, "#222220");
+  for (let i = 0; i < largura / 3; i++) R(x, r() * largura, GY - 2 + r() * 40, 1 + (r() < 0.3), 1, r() < 0.5 ? "#262622" : "#1d1d1a");
+  return c;
+}
+
+// =====================================================================================
+//  ARTE: objetos (desenhados a cada quadro; sx = posição na tela)
+// =====================================================================================
+const PAL_LANTERNA = { b: "#3c4046", d: "#25282c", r: "#a3332b", h: "#6e747b", y: "#f1e2a0" };
+const SPR_ITENS = {
+  lanterna: [
+    ".............",
+    "..rr....hhhh.",
+    "bbbbbbbbhhhhy",
+    "bdbdbdbbhhhhy",
+    "bbbbbbbbhhhhy",
+    "........hhhh.",
+  ],
+};
+function desenharItem(c, id, cx, cy, esc) {
+  const spr = SPR_ITENS[id];
+  if (spr) { sprite(c, spr, PAL_LANTERNA, Math.round(cx - spr[0].length * esc / 2), Math.round(cy - spr.length * esc / 2), esc); return; }
+  // item genérico: um papel dobrado
+  const w = 8 * esc, h = 10 * esc;
+  R(c, cx - w / 2, cy - h / 2, w, h, "#c9c0a5");
+  for (let i = 1; i < 4; i++) R(c, cx - w / 2 + esc, cy - h / 2 + i * 2.2 * esc, w - 2 * esc, esc, "#7a7262");
+}
+
+const Desenho = {
+  carro(c, sx, e, t, j) {
+    const y = GY + 3;
+    R(c, sx - 35, y - 1, 70, 2, "rgba(0,0,0,.4)");
+    // cabine
+    for (let i = 0; i < 9; i++) {
+      const l = sx - 15 - Math.round(i * 0.7), rr = sx + 11 + Math.round(i * 0.8);
+      R(c, l, y - 23 + i, rr - l, 1, "#2b313b");
+      if (i > 0 && i < 8) { R(c, l + 2, y - 23 + i, (sx - 3) - (l + 2), 1, "#0a0e15"); R(c, sx, y - 23 + i, rr - 2 - sx, 1, "#0a0e15"); }
+    }
+    R(c, sx - 10, y - 21, 1, 1, "#24324a"); R(c, sx - 11, y - 20, 1, 1, "#24324a"); R(c, sx + 6, y - 21, 1, 1, "#24324a");
+    // lanterna esquecida no banco (brilho fraco)
+    if (!j.flags.carro) R(c, sx + 4, y - 17, 2, 1, `rgba(241,226,160,${0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 3))})`);
+    // carroceria
+    R(c, sx - 33, y - 15, 66, 9, "#2b313b");
+    R(c, sx - 33, y - 15, 66, 1, "#414a58");
+    R(c, sx - 34, y - 8, 68, 2, "#4f5358");
+    R(c, sx - 2, y - 15, 1, 8, "#1d2128"); R(c, sx + 2, y - 13, 2, 1, "#5b6067");
+    R(c, sx + 31, y - 14, 2, 3, "#6f6d5c"); R(c, sx - 33, y - 14, 1, 3, "#4a1818");
+    for (const wx of [sx - 21, sx + 21]) { disco(c, wx, y - 4, 5, "#141619"); disco(c, wx, y - 4, 4.2, "#09090b"); disco(c, wx, y - 4, 1.6, "#474a4f"); }
+  },
+  placa(c, sx, e) {
+    R(c, sx - 1, GY - 36, 3, 36, "#2a2219");
+    R(c, sx - 18, GY - 48, 36, 15, "#2c332c");
+    R(c, sx - 18, GY - 48, 36, 1, "#414b41"); R(c, sx - 18, GY - 34, 36, 1, "#1b201b");
+    R(c, sx - 15, GY - 45, 22, 1, "#808a79"); R(c, sx - 15, GY - 42, 29, 1, "#808a79"); R(c, sx - 15, GY - 39, 17, 1, "#6c7566");
+    R(c, sx + 9, GY - 47, 5, 4, "#5a3a22"); R(c, sx - 17, GY - 37, 4, 2, "#5a3a22"); R(c, sx + 12, GY - 40, 3, 4, "#4c3020");
+    R(c, sx - 16, GY - 47, 1, 1, "#9aa0a0"); R(c, sx + 15, GY - 47, 1, 1, "#9aa0a0");
+  },
+  grade(c, sx, e) {
+    // cerca que some na mata dos dois lados
+    for (const [a, b] of [[sx - 80, sx], [sx + 42, sx + 130]]) {
+      for (let px = a; px < b; px += 5) R(c, px, GY - 44, 1, 34, "#191c1f");
+      R(c, a, GY - 42, b - a, 1, "#1d2024"); R(c, a, GY - 24, b - a, 1, "#1d2024");
+      for (let px = a; px < b; px += 3) R(c, px, GY - 47 + (px % 2), 1, 1, "#2a2d31");
+    }
+    R(c, sx, GY - 52, 3, 52, "#25282c"); R(c, sx + 39, GY - 52, 3, 52, "#25282c");
+    R(c, sx - 1, GY - 54, 5, 2, "#2f3338"); R(c, sx + 38, GY - 54, 5, 2, "#2f3338");
+    R(c, sx + 3, GY - 46, 36, 1, "#2c3035"); R(c, sx + 3, GY - 26, 36, 1, "#2c3035");
+    for (let px = sx + 5; px < sx + 39; px += 4) {
+      const vao = px > sx + 12 && px < sx + 28;
+      R(c, px, GY - 49, 1, vao ? 35 : 49, "#2a2e33");
+      R(c, px, GY - 50, 1, 1, "#3a3f45");
+      if (vao) { const lado = px < sx + 20 ? -1 : 1; R(c, px + lado, GY - 14, 1, 3, "#2a2e33"); R(c, px + lado * 2, GY - 11, 1, 3, "#2a2e33"); R(c, px + lado * 3, GY - 8, 1, 2, "#33291f"); }
+      if ((px * 7) % 5 === 0) R(c, px, GY - 30 + (px % 9), 1, 3, "#4a3324");
+    }
+    R(c, sx + 18, GY - 40, 6, 6, "#3b2f26"); R(c, sx + 19, GY - 39, 4, 1, "#5a4636"); // cadeado
+  },
+  arvore(c, sx, e, t, j, fundo = false) {
+    const base = fundo ? GY - 12 : GY - 7, h = fundo ? 104 : 126, w = fundo ? 8 : 10;
+    const cor = fundo ? "#1c1d20" : "#29231e", luz = fundo ? "#2b2d33" : "#3d352d";
+    for (let y = 0; y < h; y++) {
+      let ww = Math.round(3 + (w - 3) * (y / h)); if (y < 5) ww = Math.max(2, ww - (5 - y) % 2);
+      const l = sx - Math.floor(ww / 2), yy = base - h + y;
+      R(c, l, yy, ww, 1, cor); R(c, l + ww - 1, yy, 1, 1, luz);
+      if (y % 9 === 3) R(c, l + 1, yy, 1, 2, "#16120f");
+    }
+    R(c, sx - 1, base - h - 3, 1, 3, cor); R(c, sx + 1, base - h - 1, 1, 1, cor); // topo quebrado
+    R(c, sx - w / 2 - 2, base - 2, w + 4, 2, cor); R(c, sx - w / 2 - 4, base - 1, 2, 1, cor); R(c, sx + w / 2 + 2, base - 1, 3, 1, cor);
+    // galhos secos: a quantidade importa
+    const n = e.galhos | 0, lado0 = (e.x >> 3) % 2 ? 1 : -1;
+    for (let k = 0; k < n; k++) {
+      const yk = base - h * 0.42 - k * (n > 1 ? (h * 0.48) / (n - 1) : 0), lado = k % 2 ? -lado0 : lado0;
+      const L = 15 + ((k * 7 + (e.x >> 2)) % 8), inc = 0.5 + ((k * 3) % 4) * 0.12;
+      const ww = Math.round(3 + (w - 3) * ((yk - (base - h)) / h));
+      for (let i = 0; i < L; i++) {
+        const bx = sx + lado * (Math.floor(ww / 2) + i) - (lado < 0 ? 1 : 0), by = yk - i * inc;
+        R(c, bx, by, i < L - 5 ? 2 : 1, i < L - 5 ? 2 : 1, cor);
+      }
+    }
+    // marca raspada onde está o número (o número só aparece com luz)
+    if (e.numero !== undefined) R(c, sx - 4, base - 28, 8, 12, fundo ? "#2a2826" : "#3e352c");
+    if (fundo && !j.flags["folhas" + e.i]) { // folhagem cobrindo o tronco
+      const r = rng(e.x);
+      for (let i = 0; i < 9; i++) disco(c, sx - 10 + r() * 20, base - 38 + r() * 30, 6 + r() * 4, i % 3 ? "#1a3326" : "#22402f");
+      for (let i = 0; i < 25; i++) R(c, sx - 14 + r() * 28, base - 44 + r() * 40, 1, 1, "#2f5240");
+    }
+  },
+  arvoreFolhas(c, sx, e, t, j) { Desenho.arvore(c, sx, e, t, j, true); },
+  tronco(c, sx) {
+    const y = GY - 13;
+    for (let i = 0; i < 6; i++) R(c, sx - 32, y + i, 62, 1, i === 0 ? "#3a3029" : i < 4 ? "#2a231d" : "#1d1813");
+    for (let px = sx - 30; px < sx + 28; px += 3) if ((px * 5) % 7 < 3) R(c, px, y - 1, 2 + (px % 2), 2, "#243320");
+    disco(c, sx + 32, y + 2, 8, "#211b16");
+    for (let k = 0; k < 6; k++) R(c, sx + 34 + k, y - 6 + k * 3, 4, 1, "#1a1511");
+    R(c, sx - 12, y - 6, 2, 6, "#2a231d"); R(c, sx - 11, y - 9, 1, 3, "#2a231d"); R(c, sx + 6, y - 8, 2, 8, "#2a231d");
+    R(c, sx - 34, y + 1, 2, 4, "#4a3f33"); // ponta quebrada
+  },
+  capacete(c, sx) {
+    const y = GY + 11;
+    R(c, sx - 3, y - 4, 7, 1, "#3c3b2e"); R(c, sx - 4, y - 3, 9, 2, "#34342a"); R(c, sx - 6, y - 1, 13, 1, "#2a2a22");
+    R(c, sx + 1, y - 3, 2, 1, "#5a3a20"); R(c, sx - 2, y - 2, 1, 1, "#0a0a08");
+    for (let k = -6; k < 8; k += 2) R(c, sx + k, y - 2 - (k % 3), 1, 3, "#132118");
+  },
+  escotilha(c, sx) {
+    const y = GY - 6;
+    disco(c, sx, y, 11, "#232526", 0.32); disco(c, sx, y - 1, 9, "#34373a", 0.32); disco(c, sx, y - 1, 7, "#2b2d30", 0.32);
+    R(c, sx - 6, y - 1, 13, 1, "#1b1c1e"); R(c, sx, y - 3, 1, 5, "#1b1c1e");
+    R(c, sx - 4, y - 2, 3, 1, "#5b3a22"); R(c, sx + 3, y, 3, 1, "#5b3a22"); R(c, sx + 8, y - 1, 2, 1, "#4a2e1b");
+    for (let k = -13; k < 14; k += 3) R(c, sx + k, y - 4 + Math.abs(k % 2), 1, 3, "#15241b");
+  },
+  ruina(c, sx) {
+    const base = GY - 9, r = rng(sx * 0 + 999);
+    for (let px = -36; px < 36; px++) {
+      const h = 20 + Math.round(Math.sin(px * 0.21) * 4) + (px > 10 ? -6 : 0) + (px > 22 ? -5 : 0);
+      R(c, sx + px, base - h, 1, h, px % 12 === 0 ? "#2b2d29" : "#363833");
+      R(c, sx + px, base - h, 1, 1, "#45473f");
+      if (r() < 0.6) R(c, sx + px, base - h - 1, 1, 1 + Math.floor(r() * 2), "#25331f");
+    }
+    for (let k = 0; k < 3; k++) { let px = sx - 20 + k * 17, py = base - 15; for (let i = 0; i < 8; i++) { R(c, px, py, 1, 1, "#1d1e1b"); px += (i % 3 ? 1 : 0); py += 1; } }
+    R(c, sx + 12, base - 22, 1, 6, "#4a2e1c"); R(c, sx + 15, base - 21, 1, 5, "#4a2e1c"); R(c, sx - 28, base - 27, 1, 4, "#4a2e1c");
+    for (let px = -36; px < 36; px += 2) R(c, sx + px, base - 3 - (px % 3), 1, 4, "#14231a");
+  },
+  arame(c, sx) {
+    const posts = [[-34, 15, 1], [0, 17, -1], [34, 13, 0]];
+    for (const [dx, h, inc] of posts) for (let i = 0; i < h; i++) R(c, sx + dx + Math.round(inc * i / 6), GY - 9 - i, 2, 1, "#2a2219");
+    for (const fio of [-12, -6]) for (let px = -34; px < 34; px++) {
+      const sag = Math.round(Math.sin(((px + 34) % 34) / 34 * Math.PI) * 3);
+      R(c, sx + px, GY - 9 + fio + sag, 1, 1, "#43464a");
+      if (px % 6 === 0) { R(c, sx + px - 1, GY - 10 + fio + sag, 1, 1, "#5a5d61"); R(c, sx + px + 1, GY - 8 + fio + sag, 1, 1, "#5a5d61"); }
+    }
+  },
+  esqueleto(c, sx) {
+    const y = GY + 17, osso = "#a39d8b", sombra = "#5f5a4f";
+    disco(c, sx, y + 3, 24, "#1a1814", 0.22);
+    disco(c, sx - 15, y - 1, 4.5, osso); R(c, sx - 17, y - 2, 2, 2, "#13120f"); R(c, sx - 14, y - 2, 1, 1, "#13120f");
+    R(c, sx - 12, y + 1, 3, 1, sombra); R(c, sx - 19, y + 1, 9, 3, "#1a1814"); // crânio meio enterrado
+    for (let px = sx - 9; px < sx + 9; px += 2) R(c, px, y + 1, 1, 1, osso);
+    for (let k = 0; k < 5; k++) {
+      const x0 = sx - 7 + k * 3;
+      R(c, x0, y, 1, 1, osso); R(c, x0 + 1, y - 2, 1, 2, osso); R(c, x0 + 2, y - 4, 1, 2, osso); R(c, x0 + 3, y - 5, 1, 1, sombra);
+    }
+    R(c, sx + 9, y - 1, 4, 3, sombra); R(c, sx + 10, y - 1, 2, 1, osso); // bacia
+    R(c, sx + 13, y + 2, 9, 1, osso); R(c, sx + 22, y + 1, 1, 1, osso); R(c, sx + 22, y + 3, 1, 1, osso); // perna
+    R(c, sx - 4, y + 4, 7, 1, osso); R(c, sx - 5, y + 5, 1, 1, osso); R(c, sx + 3, y + 4, 1, 1, sombra); // braço
+    for (let k = -22; k < 26; k += 3) { const hh = 2 + ((k * 13) & 3); R(c, sx + k, y + 3 - hh + 2, 1, hh, "#132118"); }
+    for (let k = -6; k < 10; k += 4) R(c, sx + k, y - 2, 1, 4, "#142319");
+  },
+  bunker(c, sx, e, t, j) {
+    const topo = GY - 100, base = GY, meia = 64, fl = luzVela(t);
+    // massa de concreto em A
+    for (let y = topo; y < base; y++) {
+      const hw = Math.round(meia * (y - topo) / (base - topo)), d = y - topo;
+      R(c, sx - hw, y, hw * 2, 1, "#3a3c37");
+      if (hw > 6) {
+        R(c, sx - hw, y, 7, 1, d % 8 === 0 ? "#2a2c28" : "#4a4c46");
+        R(c, sx + hw - 7, y, 7, 1, d % 8 === 0 ? "#2a2c28" : "#43453f");
+        if (hw > 16) R(c, sx - hw + 7, y, hw * 2 - 14, 1, "#32342f");
+      }
+    }
+    const r = rng(4242);
+    for (let i = 0; i < 70; i++) { // musgo
+      const yy = topo + 10 + r() * 90, hw = meia * (yy - topo) / 100, xx = sx - hw + r() * hw * 2;
+      R(c, xx, yy, 1 + r() * 3, 1, r() < 0.5 ? "#283521" : "#2f3d27");
+    }
+    for (let i = 0; i < 6; i++) { let xx = sx - 30 + r() * 60, yy = GY - 90 + r() * 40; for (let k = 0; k < 10; k++) { R(c, xx, yy, 1, 1, "#22241f"); xx += r() < 0.5 ? 1 : -1; yy++; } }
+    // buraco no alto (luz da vela escapa)
+    disco(c, sx, GY - 74, 5.5, "#2c2e2a"); disco(c, sx, GY - 74, 4.5, "#080807");
+    disco(c, sx, GY - 72, 2.5, `rgba(255,150,60,${0.18 + 0.25 * fl})`);
+    // vão da entrada com pilares
+    R(c, sx - 30, GY - 52, 60, 5, "#45473f"); R(c, sx - 30, GY - 47, 60, 1, "#2a2b27");
+    R(c, sx - 22, GY - 55, 1, 3, "#5a3520"); R(c, sx + 17, GY - 55, 1, 4, "#5a3520");
+    R(c, sx - 26, GY - 47, 46, 47, "#0b0b0a");
+    R(c, sx - 28, GY - 47, 7, 47, "#3d3f3a"); R(c, sx + 21, GY - 47, 7, 47, "#3d3f3a");
+    R(c, sx - 28, GY - 47, 1, 47, "#4b4d47"); R(c, sx + 27, GY - 47, 1, 47, "#2a2c28");
+    // porta de ferro
+    const ab = j.flags.porta ? Math.min(1, (t - j.flags.porta) / 1.2) : 0;
+    const vaz = `rgba(255,${140 + 40 * fl},60,${0.35 + 0.45 * fl})`;
+    if (ab < 1) {
+      const pw = Math.round(30 * (1 - ab * 0.85));
+      R(c, sx - 15, GY - 43, pw, 43, "#2b2421");
+      for (let yy = GY - 40; yy < GY; yy += 8) { R(c, sx - 13, yy, 1, 1, "#4a3a2e"); if (pw > 26) R(c, sx + 12, yy, 1, 1, "#4a3a2e"); }
+      R(c, sx - 11, GY - 30, 3, 12, "#4a2d18"); R(c, sx + 2, GY - 38, 2, 20, "#3d2516"); R(c, sx - 4, GY - 12, 6, 3, "#55331b");
+      R(c, sx - 15 + pw, GY - 43, 1, 43, vaz); R(c, sx - 15, GY - 1, pw, 1, vaz); R(c, sx - 16, GY - 43, 1, 43, `rgba(255,150,60,${0.15 + 0.2 * fl})`);
+    }
+    if (ab > 0) { const pw = Math.round(30 * (1 - ab * 0.85)); R(c, sx - 15 + pw, GY - 43, 30 - pw, 43, `rgba(255,${130 + 40 * fl},55,${(0.25 + 0.2 * fl) * ab})`); }
+    // painel numérico gasto
+    R(c, sx + 22, GY - 32, 6, 9, "#3a3c3f"); R(c, sx + 23, GY - 31, 4, 7, "#17181a");
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) R(c, sx + 23 + b * 2, GY - 29 + a * 2, 1, 1, "#5d6064");
+    R(c, sx + 26, GY - 31, 1, 1, j.flags.porta ? "#3fbf55" : (Math.sin(t * 4) > 0 ? "#d03030" : "#501414"));
+    // escombros
+    R(c, sx - 50, GY - 13, 22, 13, "#3c3e39"); R(c, sx - 50, GY - 13, 22, 1, "#4c4e48"); R(c, sx - 31, GY - 13, 3, 13, "#2b2d29");
+    R(c, sx - 56, GY - 5, 8, 5, "#353732"); R(c, sx + 34, GY - 6, 10, 6, "#3a3c37");
+    for (let k = -66; k < 66; k += 2) R(c, sx + k, GY - 2 - ((k * 7) & 3), 1, 4, "#15241a");
+  },
+  // ----- dentro do bunker -----
+  vela(c, sx, e, t) {
+    const fl = luzVela(t);
+    R(c, sx - 7, GY - 10, 14, 10, "#2a2119"); R(c, sx - 7, GY - 10, 14, 1, "#3a2e22"); R(c, sx - 7, GY - 5, 14, 1, "#1c160f");
+    R(c, sx - 1, GY - 17, 3, 7, "#d3cab0"); R(c, sx + 2, GY - 13, 1, 2, "#d3cab0"); R(c, sx - 2, GY - 11, 1, 1, "#d3cab0");
+    R(c, sx, GY - 18, 1, 1, "#222");
+    const fh = fl > 0.6 ? 4 : 3;
+    R(c, sx, GY - 18 - fh, 1, fh, "#ffb24a"); R(c, sx, GY - 20, 1, 1, "#fff0b0"); if (fl > 0.3) R(c, sx - 1 + (fl > 0.7), GY - 19, 1, 1, "#ff8a2a");
+  },
+  nota(c, sx, e, t) {
+    R(c, sx - 5, GY - 50, 10, 12, "#b6ad93"); R(c, sx - 5, GY - 50, 10, 1, "#cfc6ad");
+    for (let i = 0; i < 4; i++) R(c, sx - 3, GY - 47 + i * 2, 6 - (i % 2) * 2, 1, "#5e584a");
+    R(c, sx, GY - 51, 1, 1, "#a02a22");
+  },
+  enigma(c, sx, e, t) {
+    const r = rng(e.x * 13 + 7);
+    for (let l = 0; l < 4; l++) for (let px = -16; px < 16; px++) if (r() < 0.55) R(c, sx + px, GY - 62 + l * 6 + (r() < 0.3), 1, 1 + (r() < 0.3), "#8a8576");
+    R(c, sx - 18, GY - 66, 36, 1, "#1a1a17");
+  },
+  porta(c, sx) { // entrada (por onde Alan veio)
+    R(c, sx - 14, GY - 46, 28, 46, "#0f1724"); R(c, sx - 14, GY - 46, 28, 46, "rgba(80,110,150,.15)");
+    R(c, sx - 16, GY - 48, 2, 48, "#2a2b27"); R(c, sx + 14, GY - 48, 2, 48, "#2a2b27");
+  },
+};
+function luzVela(t) { return 0.55 + 0.25 * Math.sin(t * 11) * Math.sin(t * 3.7) + 0.2 * Math.sin(t * 23.3); }
+
+// Alan (canhoto: a lanterna fica na mão esquerda)
+function desenharAlan(c, sx, p, lanterna) {
+  const f = p.dir, ag = p.agachado, sw = p.andando ? Math.sin(p.anim) : 0;
+  const Ht = ag ? 17 : 24, top = GY - Ht;
+  const C = { cab: "#2a1d15", pele: "#a7836a", jaq: "#39412f", jaqE: "#283022", cal: "#2a3247", calE: "#1c2233", bota: "#15110e", lan: "#43474d", luz: "#f1e2a0" };
+  const r = (x, y, w, h, cor) => { const X = f > 0 ? sx + x : sx - x - w + 1; R(c, X, top + y, w, h, cor); };
+  R(c, sx - 6, GY - 1, 13, 2, "rgba(0,0,0,.35)");
+  if (!ag) {
+    // pernas
+    const a = Math.round(sw * 2), b = -a;
+    for (const [off, cor] of [[b, C.calE], [a, C.cal]]) {
+      r(-2, 16, 3, 2, cor); r(-2 + Math.round(off / 2), 18, 2, 3, cor); r(-2 + off, 21, 2, 1, cor); r(-2 + off, 22, 3, 2, C.bota);
+    }
+    // braço de trás (direito) balançando
+    r(-3 + Math.round(-sw), 8, 2, 6, C.jaqE); r(-3 + Math.round(-sw), 14, 2, 1, C.pele);
+    // tronco
+    r(-3, 7, 6, 9, C.jaq); r(-3, 7, 1, 9, C.jaqE); r(-1, 7, 3, 1, C.jaqE); r(-3, 15, 6, 1, "#151515");
+    // cabeça
+    r(0, 6, 1, 1, C.pele);
+    r(-2, 1, 5, 5, C.pele); r(-2, 0, 5, 2, C.cab); r(-3, 1, 2, 4, C.cab); r(-2, 2, 1, 1, C.cab);
+    r(2, 3, 1, 1, "#16100c"); r(3, 4, 1, 1, C.pele);
+    // braço esquerdo, com ou sem lanterna
+    if (lanterna) { r(0, 8, 2, 3, C.jaq); r(2, 10, 3, 2, C.jaq); r(5, 10, 1, 2, C.pele); r(6, 10, 3, 2, C.lan); r(9, 10, 1, 2, p.luz ? C.luz : "#55585d"); }
+    else { r(0 + Math.round(sw), 8, 2, 6, C.jaq); r(0 + Math.round(sw), 14, 2, 1, C.pele); }
+  } else {
+    r(-4, 13, 5, 2, C.calE); r(-4, 15, 2, 1, C.calE); r(-5, 16, 3, 1, C.bota);
+    r(-1, 12, 5, 2, C.cal); r(3, 14, 2, 2, C.cal); r(3, 16, 3, 1, C.bota);
+    r(-3, 6, 6, 7, C.jaq); r(-3, 6, 1, 7, C.jaqE); r(-3, 12, 6, 1, "#151515");
+    r(0, 0, 5, 5, C.pele); r(0, -1, 5, 2, C.cab); r(-1, 0, 2, 4, C.cab); r(4, 2, 1, 1, "#16100c");
+    if (lanterna) { r(1, 7, 3, 2, C.jaq); r(4, 8, 1, 2, C.pele); r(5, 8, 3, 2, C.lan); r(8, 8, 1, 2, p.luz ? C.luz : "#55585d"); }
+    else r(1, 7, 2, 5, C.jaq);
+  }
+}
+function origemLuz(p) { return { x: p.x + p.dir * 9, y: p.agachado ? GY - 17 + 9 : GY - 24 + 11 }; }
+
+// =====================================================================================
+//  CENA (montada a partir do que o servidor manda)
+// =====================================================================================
+const estado = { modo: "menu", pausado: false, t: 0 };
+let J = null; // a fase em jogo
+
+// tipos que o jogador pode usar com E, e onde fica o ponto de interação
+const INTERAGE = {
+  carro: (e) => ({ x: e.x + 6, y: GY - 34 }),
+  placa: (e) => ({ x: e.x, y: GY - 58 }),
+  arvore: (e) => ({ x: e.x, y: GY - 56 }),
+  arvoreFolhas: (e) => ({ x: e.x, y: GY - 70 }),
+  tronco: (e) => ({ x: e.x, y: GY - 28 }),
+  capacete: (e) => ({ x: e.x, y: GY - 12 }),
+  escotilha: (e) => ({ x: e.x, y: GY - 22 }),
+  esqueleto: (e) => ({ x: e.x, y: GY - 6 }),
+  bunker: (e) => ({ x: e.x, y: GY - 60 }),
+  nota: (e) => ({ x: e.x, y: GY - 62 }),
+  enigma: (e) => ({ x: e.x, y: GY - 76 }),
+};
+const NA_FRENTE = new Set(["capacete", "esqueleto"]); // ficam na grama mais perto da câmera
+
+function montarCena(cena) {
+  const largura = Math.max(W, cena.largura | 0 || 1200);
+  const j = {
+    cena, largura, tipo: cena.tipo, flags: save.flags[save.fase] || (save.flags[save.fase] = {}),
+    ents: (cena.entidades || []).map((e, i) => ({ ...e, i })),
+    p: { x: save.x != null ? save.x : (cena.inicioX || 60), dir: 1, agachado: false, andando: false, anim: 0, luz: save.lanternaLigada !== false },
+    camX: 0, particulas: [], fg: [], aviso: {}, piscar: 0, auto: null, travado: false,
+  };
+  if (cena.tipo === "interior") {
+    j.chao = paredeBunker(largura, 31);
+    if (!j.ents.some((e) => e.tipo === "porta")) j.ents.unshift({ tipo: "porta", x: 20, i: -1 });
+  } else {
+    j.longe = camadaFundo(largura, 0.15, "longe", 11);
+    j.meio = camadaFundo(largura, 0.42, "meio", 23);
+    j.chao = chaoFloresta(largura, 5);
+    // árvores na frente da câmera (Alan passa por trás)
+    const r = rng(99), camFim = largura - W, evitar = [];
+    for (const e of j.ents) if (e.tipo === "bunker" || e.tipo === "carro") evitar.push(e.x);
+    for (let fx = 160; fx < largura * 1.35; fx += 170 + r() * 220) {
+      const bate = evitar.some((ex) => { // não tampar o carro no início nem o bunker no fim
+        const camAli = clamp(ex - W * 0.42, 0, camFim);
+        const sxObj = ex - camAli, sxArv = fx - camAli * 1.35;
+        return Math.abs(sxObj - sxArv) < 70;
       });
-      const json = await r.json();
-      if (json.reiniciar) localStorage.removeItem(CHAVE);
-      if (!r.ok) throw new Error(json.erro || "Erro no servidor.");
-      return json;
+      if (!bate) j.fg.push({ x: fx, w: 14 + r() * 14, seed: (r() * 1e6) | 0 });
     }
+  }
+  j.camX = clamp(j.p.x - W * 0.42, 0, largura - W);
+  return j;
+}
 
-    function mostrarFase(dados) {
-      localStorage.setItem(CHAVE, dados.token);
-      conteudo.innerHTML = dados.html;
-      form.hidden = dados.final;
-      recomecar.hidden = dados.fase === 1;
-      campo.value = "";
-      if (!dados.final) campo.focus();
-      window.scrollTo(0, 0);
+function arvoreFrente(c, sx, a) {
+  const r = rng(a.seed), w = a.w;
+  for (let y = 0; y < H; y++) {
+    const ww = w + Math.round(Math.sin(y * 0.07 + a.seed) * 1.5) + (y > H - 20 ? (y - (H - 20)) * 0.6 : 0);
+    R(c, sx - ww / 2, y, ww, 1, "#030508");
+    R(c, sx + ww / 2 - 1, y, 1, 1, "#0b111b");
+  }
+  const g = Math.floor(r() * 3);
+  for (let k = 0; k < g; k++) { const y0 = 20 + r() * 60, lado = r() < 0.5 ? -1 : 1; for (let i = 0; i < 30; i++) R(c, sx + lado * (w / 2 + i), y0 - i * 0.4, 3, 3, "#030508"); }
+  for (let i = 0; i < 4; i++) disco(c, sx - 20 + r() * 40, r() * 18, 12 + r() * 10, "#04070a");
+}
+
+// =====================================================================================
+//  LUZ E ESCURIDÃO
+// =====================================================================================
+const [luzC, luzX] = novoCanvas(W, H);
+function cortar(x, y, rad, forca) {
+  const g = luzX.createRadialGradient(x, y, 0, x, y, rad);
+  g.addColorStop(0, `rgba(0,0,0,${forca})`); g.addColorStop(1, "rgba(0,0,0,0)");
+  luzX.fillStyle = g; luzX.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+}
+function cone(cx, o, ang, alc, abertura, forca) {
+  cx.save(); cx.beginPath(); cx.moveTo(o.x, o.y);
+  cx.arc(o.x, o.y, alc, ang - abertura, ang + abertura); cx.closePath();
+  const g = cx.createRadialGradient(o.x, o.y, 2, o.x, o.y, alc);
+  g.addColorStop(0, `rgba(255,240,205,${forca})`); g.addColorStop(0.55, `rgba(255,240,205,${forca * 0.75})`); g.addColorStop(1, "rgba(255,240,205,0)");
+  cx.fillStyle = g; cx.fill(); cx.restore();
+}
+function lanternaAtiva(j) { return temItem("lanterna") && j.p.luz && j.piscar <= 0; }
+function angLuz(p) { return p.dir > 0 ? -0.04 : Math.PI + 0.04; }
+
+function desenharEscuridao(j, t) {
+  const interior = j.tipo === "interior";
+  luzX.globalCompositeOperation = "source-over";
+  luzX.clearRect(0, 0, W, H);
+  const g = luzX.createLinearGradient(0, 0, 0, H);
+  if (interior) { g.addColorStop(0, "rgba(2,2,4,.9)"); g.addColorStop(1, "rgba(2,2,4,.86)"); }
+  else { g.addColorStop(0, "rgba(3,5,14,.18)"); g.addColorStop(0.55, "rgba(3,5,14,.6)"); g.addColorStop(1, "rgba(3,5,14,.74)"); }
+  luzX.fillStyle = g; luzX.fillRect(0, 0, W, H);
+  luzX.globalCompositeOperation = "destination-out";
+  const px = j.p.x - j.camX;
+  cortar(px, GY - 12, 26, 0.35);
+  const quentes = [];
+  for (const e of j.ents) {
+    const sx = e.x - j.camX, fl = luzVela(t + e.i);
+    if (e.tipo === "bunker") {
+      const ab = j.flags.porta ? 1 : 0;
+      cortar(sx, GY - 20, 34 + fl * 8 + ab * 20, 0.45 + ab * 0.3); cortar(sx, GY - 72, 12 + fl * 4, 0.4);
+      quentes.push([sx, GY - 20, 46 + fl * 10 + ab * 25, 0.13 + 0.06 * fl + ab * 0.1]);
     }
+    if (e.tipo === "vela") { cortar(sx, GY - 20, 85 + fl * 14, 0.92); quentes.push([sx, GY - 20, 90 + fl * 14, 0.16 + 0.05 * fl]); }
+    if (e.tipo === "porta") cortar(sx, GY - 22, 40, 0.5);
+  }
+  const o = origemLuz(j.p), so = { x: o.x - j.camX, y: o.y };
+  if (lanternaAtiva(j)) { cone(luzX, so, angLuz(j.p), 160, 0.38, 0.97); cortar(so.x + j.p.dir * 6, so.y, 18, 0.6); }
+  ctx.drawImage(luzC, 0, 0);
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (const [x, y, rad, a] of quentes) {
+    const q = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    q.addColorStop(0, `rgba(255,140,50,${a})`); q.addColorStop(1, "rgba(255,140,50,0)");
+    ctx.fillStyle = q; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  if (lanternaAtiva(j)) cone(ctx, so, angLuz(j.p), 150, 0.38, 0.07);
+  ctx.restore();
+}
+// números arranhados: só aparecem onde a lanterna bate
+function desenharArranhoes(j, t) {
+  if (!lanternaAtiva(j)) return;
+  const o = origemLuz(j.p), ang = angLuz(j.p);
+  for (const e of j.ents) {
+    if (e.numero === undefined) continue;
+    if (e.tipo === "arvoreFolhas" && !j.flags["folhas" + e.i]) continue;
+    const base = e.tipo === "arvoreFolhas" ? GY - 12 : GY - 7;
+    const nx = e.x, ny = base - 22, dx = nx - o.x, dy = ny - o.y, dist = Math.hypot(dx, dy);
+    let da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = 2 * Math.PI - da;
+    const forca = clamp((0.52 - da) / 0.1, 0, 1) * clamp((165 - dist) / 60, 0, 1);
+    if (forca <= 0) continue;
+    const sx = Math.round(nx - j.camX);
+    ctx.globalAlpha = forca;
+    letra(ctx, String(e.numero)[0], sx - 3, ny - 4, "#1b1510", 2);
+    letra(ctx, String(e.numero)[0], sx - 3, ny - 5, "#ddd3bc", 2, 1);
+    ctx.globalAlpha = 1;
+  }
+}
 
-    async function carregar() {
+// =====================================================================================
+//  QUADRO A QUADRO
+// =====================================================================================
+let ultimo = performance.now();
+function quadro(agora) {
+  const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+  estado.t += dt;
+  if (estado.modo === "jogo" && J) { if (!estado.pausado && !modalAberto()) atualizar(J, dt); desenharJogo(J, estado.t); }
+  else desenharMenuFundo(dt);
+  for (const k in apertou) apertou[k] = false;
+  requestAnimationFrame(quadro);
+}
+
+function atualizar(j, dt) {
+  const p = j.p;
+  if (apertou.pausa) { pausar(true); return; }
+  if (apertou.som) { Som.mudo = !Som.mudo; Som.ajustar(); legenda(Som.mudo ? "Som desligado" : "Som ligado", 1.2); }
+  if (apertou.inv) Inv.alternar();
+  if (Inv.aberto) for (let k = 1; k <= 7; k++) if (apertou["s" + k]) Inv.selecionar(k - 1);
+  if (apertou.lanterna && temItem("lanterna")) { p.luz = !p.luz; save.lanternaLigada = p.luz; gravar(); Som.bip(p.luz ? 1400 : 900, 0.03, "square", 0.03); }
+
+  // a lanterna às vezes falha (pilhas fracas)
+  if (j.piscar > 0) j.piscar -= dt; else if (temItem("lanterna") && p.luz && Math.random() < dt * 0.04) j.piscar = 0.08 + Math.random() * 0.25;
+
+  let mov = 0;
+  if (j.auto) { mov = Math.sign(j.auto.x - p.x); if (Math.abs(j.auto.x - p.x) < 1) { mov = 0; const fim = j.auto.fim; j.auto = null; fim && fim(); } }
+  else if (!j.travado) mov = (teclas.dir ? 1 : 0) - (teclas.esq ? 1 : 0);
+  let ag = !j.auto && !j.travado && !!teclas.baixo;
+  // dentro do vão da grade não dá para levantar
+  for (const e of j.ents) if (e.tipo === "grade" && p.x > e.x + 9 && p.x < e.x + 31) ag = true;
+  p.agachado = ag;
+  const vel = ag ? 24 : 48;
+  p.andando = mov !== 0;
+  if (mov) { p.dir = mov; p.anim += dt * (ag ? 7 : 10); }
+  let nx = p.x + mov * vel * dt;
+  // bloqueios
+  for (const e of j.ents) {
+    if (e.tipo === "grade") {
+      const z0 = e.x + 9, z1 = e.x + 31;
+      if (!temItem("lanterna") && p.x <= e.x + 2 && nx > e.x + 2) { nx = e.x + 2; avisar(j, "escuro", e.textoEscuro || "Escuro demais para seguir."); }
+      else if (!ag && p.x <= z0 && nx > z0) { nx = z0; avisar(j, "grade", e.textoBloqueado || "Segure ↓ para agachar e passar."); }
+      else if (!ag && p.x >= z1 && nx < z1) nx = z1;
+    }
+    if (e.tipo === "bunker" && !j.auto) nx = Math.min(nx, e.x + 8);
+  }
+  p.x = clamp(nx, 10, j.largura - 10);
+  const alvo = clamp(p.x - W * 0.42, 0, j.largura - W);
+  j.camX += (alvo - j.camX) * Math.min(1, dt * 5);
+
+  // interação
+  j.perto = null;
+  if (!j.auto && !j.travado) {
+    let melhor = 22;
+    for (const e of j.ents) {
+      const f = INTERAGE[e.tipo]; if (!f) continue;
+      const d = Math.abs(f(e).x - p.x);
+      if (d < melhor) { melhor = d; j.perto = e; }
+    }
+    if (j.perto && apertou.usar) interagir(j, j.perto);
+  }
+  // partículas
+  for (const q of j.particulas) { q.vx += (Math.random() - 0.5) * 20 * dt; q.vy += 40 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.v -= dt; }
+  j.particulas = j.particulas.filter((q) => q.v > 0 && q.y < H);
+  if (j.tipo !== "interior" && Math.random() < dt * 0.8) j.particulas.push({ x: j.camX + Math.random() * W, y: -2, vx: -6, vy: 4, v: 8, cor: "#1b2a20" });
+
+  j.salvarEm = (j.salvarEm || 0) - dt;
+  if (j.salvarEm <= 0) { j.salvarEm = 2; save.x = Math.round(p.x); gravar(); }
+}
+
+function desenharJogo(j, t) {
+  ctx.clearRect(0, 0, W, H);
+  const cam = j.camX;
+  if (j.tipo === "interior") {
+    ctx.drawImage(j.chao, -Math.round(cam), 0);
+  } else {
+    ctx.drawImage(CEU, 0, 0);
+    ctx.drawImage(j.longe, -Math.round(cam * 0.15), 0);
+    nevoa(t, 0.5);
+    ctx.drawImage(j.meio, -Math.round(cam * 0.42), 0);
+    ctx.drawImage(j.chao, -Math.round(cam), 0);
+  }
+  const visivel = (e) => e.x - cam > -140 && e.x - cam < W + 140;
+  for (const e of j.ents) if (!NA_FRENTE.has(e.tipo) && visivel(e)) Desenho[e.tipo] && Desenho[e.tipo](ctx, Math.round(e.x - cam), e, t, j);
+  if (!j.oculto) desenharAlan(ctx, Math.round(j.p.x - cam), j.p, temItem("lanterna"));
+  for (const e of j.ents) if (NA_FRENTE.has(e.tipo) && visivel(e)) Desenho[e.tipo](ctx, Math.round(e.x - cam), e, t, j);
+  for (const q of j.particulas) R(ctx, q.x - cam, q.y, 1, 1, q.cor);
+  desenharEscuridao(j, t);
+  desenharArranhoes(j, t);
+  if (j.tipo !== "interior") {
+    nevoa(t, 1);
+    for (const a of j.fg) { const sx = Math.round(a.x - cam * 1.35); if (sx > -80 && sx < W + 80) arvoreFrente(ctx, sx, a); }
+  }
+  vinheta();
+  if (j.perto && !estado.pausado && !modalAberto()) { // tecla E flutuando
+    const pt = INTERAGE[j.perto.tipo](j.perto), sx = Math.round(pt.x - cam), sy = Math.round(pt.y + Math.sin(t * 4) * 1.5);
+    R(ctx, sx - 5, sy - 5, 11, 11, "#0b0e12"); R(ctx, sx - 4, sy - 4, 9, 9, "#d9dee3"); R(ctx, sx - 4, sy + 4, 9, 1, "#8b939b");
+    letra(ctx, "E", sx - 1, sy - 3, "#101418");
+  }
+}
+function nevoa(t, camada) {
+  ctx.save();
+  for (let i = 0; i < 3; i++) {
+    const y = 118 + i * 16 + (camada > 0.8 ? 30 : 0), x = ((t * (4 + i * 2) * camada) % (W * 2)) - W;
+    const g = ctx.createLinearGradient(0, y - 8, 0, y + 8);
+    const a = camada > 0.8 ? 0.035 : 0.05;
+    g.addColorStop(0, "rgba(140,160,185,0)"); g.addColorStop(0.5, `rgba(140,160,185,${a})`); g.addColorStop(1, "rgba(140,160,185,0)");
+    ctx.fillStyle = g; ctx.fillRect(x, y - 8, W * 2, 16);
+  }
+  ctx.restore();
+}
+const VINHETA = (() => {
+  const [c, x] = novoCanvas(W, H);
+  const g = x.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.62);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.6)");
+  x.fillStyle = g; x.fillRect(0, 0, W, H); return c;
+})();
+function vinheta() { ctx.drawImage(VINHETA, 0, 0); }
+
+// fundo do menu: a floresta passando devagar
+let MENU = null;
+function desenharMenuFundo(dt) {
+  if (!MENU) MENU = { longe: camadaFundo(3000, 0.15, "longe", 11), meio: camadaFundo(3000, 0.42, "meio", 23), chao: chaoFloresta(3000, 5), cam: 0,
+    fg: [{ x: 120, w: 22, seed: 3 }, { x: 520, w: 16, seed: 8 }, { x: 900, w: 26, seed: 5 }, { x: 1400, w: 18, seed: 9 }, { x: 1900, w: 24, seed: 4 }, { x: 2500, w: 20, seed: 6 }, { x: 3200, w: 18, seed: 2 }] };
+  MENU.cam = (MENU.cam + dt * 9) % (3000 - W);
+  const cam = MENU.cam, t = estado.t;
+  ctx.drawImage(CEU, 0, 0);
+  ctx.drawImage(MENU.longe, -Math.round(cam * 0.15), 0);
+  nevoa(t, 0.5);
+  ctx.drawImage(MENU.meio, -Math.round(cam * 0.42), 0);
+  ctx.drawImage(MENU.chao, -Math.round(cam), 0);
+  ctx.fillStyle = "rgba(3,5,14,.5)"; ctx.fillRect(0, 0, W, H);
+  nevoa(t, 1);
+  for (const a of MENU.fg) { const sx = Math.round(a.x - cam * 1.35); if (sx > -80 && sx < W + 80) arvoreFrente(ctx, sx, a); }
+  ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(0, 0, W, H);
+  vinheta();
+}
+
+// =====================================================================================
+//  INTERAÇÕES
+// =====================================================================================
+function avisar(j, chave, texto) {
+  const agora = estado.t;
+  if (j.aviso[chave] && agora - j.aviso[chave] < 4) return;
+  j.aviso[chave] = agora; legenda(texto);
+}
+function interagir(j, e) {
+  const f = j.flags;
+  switch (e.tipo) {
+    case "carro":
+      if (!f.carro && e.item) {
+        if (!darItem(e.item)) { legenda("Não há espaço no inventário."); return; }
+        f.carro = 1; gravar(); legenda(e.textoPegar || `Você pegou: ${e.item.nome}.`); Som.bip(660, 0.08, "triangle", 0.06); setTimeout(() => Som.bip(990, 0.1, "triangle", 0.05), 90);
+      } else legenda(e.textoDepois || "Nada de útil aqui.");
+      break;
+    case "arvore":
+      if (!lanternaAtiva(j)) legenda("Escuro demais para ver a casca.");
+      else legenda(e.texto || "Alguém arranhou a casca desta árvore.");
+      break;
+    case "arvoreFolhas":
+      if (!f["folhas" + e.i]) {
+        f["folhas" + e.i] = 1; gravar();
+        for (let i = 0; i < 60; i++) j.particulas.push({ x: e.x - 12 + Math.random() * 24, y: GY - 60 + Math.random() * 36, vx: (Math.random() - 0.3) * 50, vy: -20 - Math.random() * 30, v: 1.5 + Math.random(), cor: Math.random() < 0.5 ? "#16291f" : "#21392b" });
+        Som.bip(180, 0.15, "sawtooth", 0.02);
+        legenda(e.texto || "Você afasta as folhas.");
+      } else legenda(lanternaAtiva(j) ? "Há algo arranhado na casca." : "Escuro demais para ver a casca.");
+      break;
+    case "bunker":
+      if (f.porta) return;
+      abrirTeclado(j, e);
+      break;
+    case "nota":
+      abrirPapel(e.html || "", null);
+      break;
+    case "enigma":
+      abrirPergunta(j, e);
+      break;
+    default:
+      if (e.texto) legenda(e.texto);
+  }
+}
+
+// =====================================================================================
+//  INVENTÁRIO
+// =====================================================================================
+const temItem = (id) => save.inventario.some((it) => it && it.id === id);
+function darItem(item) {
+  const inv = save.inventario;
+  let s = Number.isInteger(item.slot) && !inv[item.slot] ? item.slot : -1;
+  if (s < 0) s = inv.findIndex((x, i) => i < 2 && !x);
+  if (s < 0) s = inv.findIndex((x) => !x);
+  if (s < 0) return false;
+  inv[s] = { id: item.id, nome: item.nome, descricao: item.descricao || "", arquivo: item.arquivo || null, arquivoNome: item.arquivoNome || null };
+  gravar(); Inv.montar(); Inv.selecionar(s); Inv.mostrar(4.5);
+  return true;
+}
+const Inv = {
+  aberto: false, sel: -1, timer: null,
+  montar() {
+    const maos = $("inv-maos"), moch = $("inv-mochila");
+    maos.innerHTML = ""; moch.innerHTML = "";
+    save.inventario.forEach((it, i) => {
+      const b = document.createElement("button"); b.className = "slot" + (i < 2 ? " mao" : "") + (i === this.sel ? " sel" : "");
+      b.title = i === 0 ? "Mão esquerda" : i === 1 ? "Mão direita" : "Mochila";
+      const k = document.createElement("span"); k.className = "k"; k.textContent = i === 0 ? "E" : i === 1 ? "D" : i + 1;
+      const [c, x] = novoCanvas(28, 28);
+      if (it) desenharItem(x, it.id, 14, 14, 2);
+      b.append(c, k); b.onclick = () => { this.selecionar(i); this.mostrar(); };
+      (i < 2 ? maos : moch).appendChild(b);
+    });
+    const info = $("inv-info"); info.innerHTML = "";
+    const it = save.inventario[this.sel];
+    if (it) {
+      const n = document.createElement("span"); n.textContent = it.nome + (this.sel === 0 ? " (mão esquerda)" : this.sel === 1 ? " (mão direita)" : "");
+      const a = document.createElement("button"); a.className = "acao"; a.textContent = "Analisar";
+      a.onclick = () => analisar(it);
+      info.append(n, a);
+    }
+  },
+  selecionar(i) { this.sel = i; this.montar(); },
+  mostrar(seg) {
+    this.aberto = true; $("inventario").classList.add("on"); clearTimeout(this.timer);
+    if (seg) this.timer = setTimeout(() => this.esconder(), seg * 1000);
+  },
+  esconder() { this.aberto = false; $("inventario").classList.remove("on"); },
+  alternar() { this.aberto ? this.esconder() : this.mostrar(); },
+};
+
+// Analisar: mostra o item e baixa o arquivo dele para o computador do jogador
+async function analisar(it) {
+  const [c, x] = novoCanvas(40, 40); desenharItem(x, it.id, 20, 20, 3);
+  const caixa = abrirModal(`<div class="caixa-escura"><div class="analise"><div></div><div><div class="nome"></div><div class="desc"></div><div class="baixou">Baixando arquivo...</div></div></div><nav><button class="btn nav" data-fechar>Fechar</button></nav></div>`);
+  caixa.querySelector(".analise > div").appendChild(c);
+  caixa.querySelector(".nome").textContent = it.nome;
+  caixa.querySelector(".desc").textContent = it.descricao;
+  const aviso = caixa.querySelector(".baixou");
+  try {
+    let blob, nome;
+    if (it.arquivo) {
+      const r = await fetch(it.arquivo); if (!r.ok) throw 0;
+      blob = await r.blob(); nome = it.arquivoNome || decodeURIComponent(it.arquivo.split("/").pop().split("?")[0]) || it.id;
+    } else { blob = await cartaoDoItem(it); nome = `${it.id}.png`; }
+    baixar(blob, nome); aviso.textContent = `Arquivo salvo: ${nome}`;
+  } catch { aviso.textContent = "Não foi possível baixar o arquivo."; }
+}
+function baixar(blob, nome) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function cartaoDoItem(it) {
+  const [c, x] = novoCanvas(640, 360);
+  x.fillStyle = "#0c0f13"; x.fillRect(0, 0, 640, 360);
+  x.strokeStyle = "#34414e"; x.lineWidth = 4; x.strokeRect(10, 10, 620, 340);
+  x.fillStyle = "#121820"; x.fillRect(40, 70, 220, 220);
+  desenharItem(x, it.id, 150, 180, 14);
+  x.fillStyle = "#86a9c8"; x.font = "26px VT323, monospace"; x.fillText("DARKRIDDLE  ·  ANÁLISE DE OBJETO", 40, 48);
+  x.fillStyle = "#ffffff"; x.font = "44px VT323, monospace"; x.fillText(it.nome, 290, 110);
+  x.fillStyle = "#aeb9c3"; x.font = "28px VT323, monospace";
+  let linha = "", y = 160;
+  for (const pal of (it.descricao || "").split(" ")) {
+    if (x.measureText(linha + pal).width > 310) { x.fillText(linha, 290, y); y += 30; linha = ""; }
+    linha += pal + " ";
+  }
+  x.fillText(linha, 290, y);
+  x.fillStyle = "#4f5c69"; x.font = "22px VT323, monospace"; x.fillText("Tomorrow's Cipher · 1987", 40, 330);
+  return new Promise((ok) => c.toBlob(ok, "image/png"));
+}
+
+// =====================================================================================
+//  HUD: objetivo, legenda, transições
+// =====================================================================================
+let timerObj = null, timerLeg = null;
+function objetivo(texto) {
+  if (!texto) return;
+  const novo = texto !== save.objetivo;
+  save.objetivo = texto; gravar();
+  $("objetivo").querySelector(".rot").textContent = novo ? "NOVO OBJETIVO" : "OBJETIVO";
+  $("objetivo").querySelector(".txt").textContent = texto;
+  $("objetivo").classList.add("on");
+  if (novo) Som.bip(440, 0.25, "sine", 0.05);
+  clearTimeout(timerObj); timerObj = setTimeout(() => $("objetivo").classList.remove("on"), 5500);
+}
+function legenda(texto, seg) {
+  const el = $("legenda"); el.textContent = texto; el.classList.add("on");
+  clearTimeout(timerLeg); timerLeg = setTimeout(() => el.classList.remove("on"), (seg || 2 + texto.length * 0.05) * 1000);
+}
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+async function escurecer(linhas) {
+  const f = $("fade"); f.innerHTML = "";
+  (linhas || []).forEach((l, i) => { const d = document.createElement("div"); d.className = i === 0 ? "l1" : "l"; d.textContent = l; f.appendChild(d); });
+  f.classList.add("on"); await espera(950);
+}
+function clarear() { $("fade").classList.remove("on"); }
+
+// =====================================================================================
+//  PAINÉIS (senha, papel, pergunta, avisos)
+// =====================================================================================
+const modalAberto = () => !$("modal").hidden;
+function abrirModal(html, aoTecla) {
+  const m = $("modal"); m.innerHTML = html; m.hidden = false;
+  for (const k in teclas) teclas[k] = false;
+  m.querySelectorAll("[data-fechar]").forEach((b) => b.onclick = fecharModal);
+  modalTecla = (ev) => {
+    if (aoTecla && aoTecla(ev)) return true;
+    if (ev.code === "Escape" || (ev.code === "KeyE" && !aoTecla)) { fecharModal(); return true; }
+    return false;
+  };
+  const foco = m.querySelector("input, .nav, .tecla"); foco && setTimeout(() => foco.focus(), 30);
+  return m.firstElementChild;
+}
+function fecharModal() { const m = $("modal"); m.hidden = true; m.innerHTML = ""; modalTecla = null; for (const k in apertou) apertou[k] = false; }
+
+function abrirTeclado(j, e) {
+  const n = e.digitos || 5;
+  const caixa = abrirModal(`<div class="teclado"><div class="visor"></div><div class="teclas">
+      ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button class="tecla${[2, 5, 7].includes(d) ? " gasta" : ""}" data-d="${d}">${d}</button>`).join("")}
+      <button class="tecla" data-d="C">C</button><button class="tecla gasta" data-d="0">0</button><button class="tecla ok" data-d="OK">OK</button>
+    </div><div class="msg">Esc para sair</div></div>`, (ev) => {
+      if (/^(Digit|Numpad)\d$/.test(ev.code)) { tecla(ev.code.slice(-1)); return true; }
+      if (ev.code === "Backspace") { tecla("C"); return true; }
+      if (ev.code === "Enter" || ev.code === "NumpadEnter") { tecla("OK"); return true; }
+      return false;
+    });
+  const visor = caixa.querySelector(".visor"), msg = caixa.querySelector(".msg");
+  let dig = "", ocupado = false;
+  const mostrar = () => { visor.classList.remove("erro"); visor.textContent = (dig + "_".repeat(n - dig.length)).split("").join(""); };
+  mostrar();
+  caixa.querySelectorAll(".tecla").forEach((b) => b.onclick = () => tecla(b.dataset.d));
+  async function tecla(d) {
+    if (ocupado) return;
+    if (d === "C") { dig = dig.slice(0, -1); Som.bip(500, 0.04); mostrar(); return; }
+    if (d === "OK") {
+      if (dig.length < n) { caixa.classList.remove("tremer"); void caixa.offsetWidth; caixa.classList.add("tremer"); Som.bip(160, 0.15, "square", 0.04); return; }
+      ocupado = true; msg.textContent = "..."; Som.bip(700, 0.05);
       try {
-        mostrarFase(await falarComServidor({}));
-      } catch (e) {
-        conteudo.textContent = "";
-        resultado.textContent = e.message === "Failed to fetch"
-          ? "Não foi possível falar com o servidor." : e.message;
-        // Se o progresso salvo era inválido, ele já foi apagado: tenta de novo da fase 1.
-        if (!localStorage.getItem(CHAVE) && !carregar.tentou) { carregar.tentou = true; carregar(); }
-      }
-    }
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      botao.disabled = true;
-      resultado.textContent = "Verificando...";
-      try {
-        const dados = await falarComServidor({ resposta: campo.value });
-        if (dados.correto) {
-          resultado.textContent = "Correto!";
-          setTimeout(() => { mostrarFase(dados); resultado.textContent = ""; }, 800);
+        const r = await falar({ resposta: dig });
+        if (r.correto) {
+          localStorage.setItem(CHAVE_TOKEN, r.token);
+          visor.textContent = "ABERTO"; msg.textContent = ""; Som.bip(880, 0.1, "square", 0.04); setTimeout(() => Som.bip(1320, 0.18, "square", 0.04), 120);
+          await espera(900); fecharModal(); passarDeFase(j, e, r);
         } else {
-          resultado.textContent = "Resposta errada. Tente de novo.";
+          visor.textContent = "ERRO"; visor.classList.add("erro"); msg.textContent = "Senha incorreta";
+          Som.bip(140, 0.3, "sawtooth", 0.05);
+          await espera(1100); dig = ""; mostrar(); msg.textContent = "Esc para sair"; ocupado = false;
         }
-      } catch (e) {
-        resultado.textContent = e.message === "Failed to fetch"
-          ? "Não foi possível falar com o servidor." : e.message;
-        if (!localStorage.getItem(CHAVE)) carregar(); // progresso inválido: volta para a fase 1
-      } finally {
-        botao.disabled = false;
-      }
-    });
+      } catch (err) { msg.textContent = err.message; ocupado = false; }
+      return;
+    }
+    if (dig.length < n) { dig += d; Som.bip(600 + Number(d) * 40, 0.05); mostrar(); }
+  }
+}
+function abrirPapel(html, extra) {
+  const caixa = abrirModal(`<div class="papel"><div class="conteudo"></div><div class="fechar-dica">E / Esc para fechar</div></div>`);
+  caixa.querySelector(".conteudo").innerHTML = html;
+  if (extra) caixa.insertBefore(extra, caixa.lastElementChild);
+}
+function formResposta(aoAcertar) {
+  const f = document.createElement("form");
+  f.innerHTML = `<div class="resposta"><input autocomplete="off" placeholder="Sua resposta" maxlength="200"><button>Enviar</button></div><div class="resposta-msg"></div>`;
+  const inp = f.querySelector("input"), msg = f.querySelector(".resposta-msg"), bt = f.querySelector("button");
+  f.onsubmit = async (ev) => {
+    ev.preventDefault(); if (!inp.value.trim()) return;
+    bt.disabled = true; msg.textContent = "...";
+    try {
+      const r = await falar({ resposta: inp.value });
+      if (r.correto) { localStorage.setItem(CHAVE_TOKEN, r.token); msg.textContent = "Correto."; await espera(700); aoAcertar(r); }
+      else { msg.textContent = "Não é isso."; inp.select(); Som.bip(140, 0.25, "sawtooth", 0.04); }
+    } catch (err) { msg.textContent = err.message; }
+    bt.disabled = false;
+  };
+  inp.addEventListener("keydown", (ev) => { if (ev.code === "Escape") { ev.preventDefault(); fecharModal(); } });
+  return f;
+}
+function abrirPergunta(j, e) {
+  const p = document.createElement("p"); p.textContent = e.pergunta || "";
+  abrirPapel("", null);
+  const caixa = $("modal").firstElementChild;
+  caixa.querySelector(".conteudo").appendChild(p);
+  caixa.insertBefore(formResposta((r) => { fecharModal(); passarDeFase(j, e, r); }), caixa.lastElementChild);
+  setTimeout(() => caixa.querySelector("input").focus(), 30);
+}
+function aviso(texto, botoes) {
+  const caixa = abrirModal(`<div class="caixa-escura"><p></p><nav></nav></div>`, () => false);
+  caixa.querySelector("p").textContent = texto;
+  const nav = caixa.querySelector("nav");
+  for (const [rot, fn] of botoes) { const b = document.createElement("button"); b.className = "btn nav"; b.textContent = rot; b.onclick = () => { fecharModal(); fn && fn(); }; nav.appendChild(b); }
+  setTimeout(() => nav.firstChild.focus(), 30);
+}
 
-    recomecar.addEventListener("click", () => {
-      if (!confirm("Apagar seu progresso e voltar para a fase 1?")) return;
-      localStorage.removeItem(CHAVE);
-      resultado.textContent = "";
-      carregar();
-    });
+// =====================================================================================
+//  FLUXO: menu → capítulos → fase (vinda do servidor) → próxima fase
+// =====================================================================================
+function mostrarCamada(id) {
+  for (const c of ["menu", "capitulos"]) $(c).hidden = c !== id;
+  $("hud").hidden = id !== "hud";
+  if (id === "menu") { $("bt-continuar").disabled = !temSave(); setTimeout(() => $("bt-novo").focus(), 30); }
+  if (id === "capitulos") setTimeout(() => $("cap1").focus(), 30);
+}
+$("bt-novo").onclick = () => { Som.iniciar(); mostrarCamada("capitulos"); };
+$("bt-voltar").onclick = () => mostrarCamada("menu");
+$("bt-continuar").onclick = () => { Som.iniciar(); continuarJogo(); };
+$("cap1").onclick = () => {
+  if (temSave()) aviso("Começar um novo jogo apaga o progresso salvo. Continuar?", [["Sim", novoJogo], ["Não", null]]);
+  else novoJogo();
+};
+$("bt-retomar").onclick = () => pausar(false);
+$("bt-sair").onclick = async () => { pausar(false); await escurecer(); voltarMenu(); clarear(); };
+addEventListener("keydown", (ev) => { if (estado.modo === "capitulos" || !$("capitulos").hidden) if (ev.code === "Escape") mostrarCamada("menu"); });
 
-    carregar();
-  </script>
+function pausar(sim) {
+  if (estado.modo !== "jogo") return;
+  estado.pausado = sim; $("pausa").hidden = !sim;
+  if (sim) { $("pausa-obj").textContent = save.objetivo || "—"; setTimeout(() => $("bt-retomar").focus(), 30);
+    modalTecla = (ev) => { if (ev.code === "KeyP" || ev.code === "Escape") { pausar(false); return true; } return false; }; }
+  else { modalTecla = null; for (const k in teclas) teclas[k] = false; }
+}
+function voltarMenu() {
+  if (J) { save.x = Math.round(J.p.x); gravar(); }
+  estado.modo = "menu"; J = null; $("cenaTexto").hidden = true; Inv.esconder(); fecharModal();
+  mostrarCamada("menu");
+}
+
+async function novoJogo() {
+  localStorage.removeItem(CHAVE_TOKEN);
+  save = saveNovo(); gravar();
+  await escurecer();
+  await carregarFase();
+}
+async function continuarJogo() {
+  save = lerSave() || saveNovo();
+  await escurecer();
+  await carregarFase();
+}
+async function carregarFase() {
+  try {
+    const pacote = await falar({});
+    await entrarNaFase(pacote);
+  } catch (err) {
+    if (err.reiniciar) { save = saveNovo(); gravar(); return carregarFase(); }
+    clarear(); mostrarCamada("menu");
+    aviso(err.message, [["Tentar de novo", async () => { await escurecer(); carregarFase(); }], ["Voltar", null]]);
+  }
+}
+async function entrarNaFase(pacote) {
+  localStorage.setItem(CHAVE_TOKEN, pacote.token);
+  if (save.fase !== pacote.fase) { save.fase = pacote.fase; save.x = null; }
+  gravar();
+  const cena = pacote.cena || { tipo: "texto", html: pacote.html || "" };
+  $("menu").hidden = true; $("capitulos").hidden = true;
+  if (cena.tipo === "texto") return mostrarCenaTexto(cena, pacote);
+  J = montarCena(cena);
+  estado.modo = "jogo"; estado.pausado = false;
+  mostrarCamada("hud"); Inv.sel = save.inventario.findIndex(Boolean); Inv.montar(); Inv.esconder();
+  if (cena.intro && cena.intro.length) { await escurecer(cena.intro); await espera(2300); }
+  clarear();
+  await espera(700);
+  objetivo(cena.objetivo);
+}
+function mostrarCenaTexto(cena, pacote) {
+  estado.modo = "texto"; J = null; $("hud").hidden = true;
+  const el = $("cenaTexto"); el.innerHTML = `<div class="papel"><div class="conteudo"></div></div>`; el.hidden = false;
+  const caixa = el.firstElementChild; caixa.querySelector(".conteudo").innerHTML = cena.html || "";
+  if (pacote.final) {
+    const nav = document.createElement("nav"); nav.innerHTML = `<button class="btn nav">Menu principal</button>`;
+    nav.firstChild.style.color = "#2b261d"; nav.firstChild.onclick = async () => { await escurecer(); voltarMenu(); clarear(); };
+    caixa.appendChild(nav);
+  } else caixa.appendChild(formResposta(async (r) => { await escurecer(); el.hidden = true; entrarNaFase(r); }));
+  clarear();
+}
+// acertou: Alan entra, e só então a próxima fase (que veio do servidor) é montada
+function passarDeFase(j, e, pacote) {
+  j.travado = true; Inv.esconder();
+  if (e.tipo === "bunker") {
+    j.flags.porta = estado.t; Som.bip(90, 0.6, "sawtooth", 0.05);
+    setTimeout(() => { j.auto = { x: e.x, fim: async () => { j.oculto = true; await escurecer(); entrarNaFase(pacote); } }; }, 1300);
+  } else (async () => { await escurecer(); entrarNaFase(pacote); })();
+}
+
+// miniaturas dos capítulos
+(function miniaturas() {
+  const cs = document.querySelectorAll(".card canvas");
+  { const x = cs[0].getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(CEU, 200, 0, 192, 108, 0, 0, 96, 54);
+    const r = rng(5); for (let px = 0; px < 96; px += 4 + r() * 5) pinheiro(x, px, 44, 14 + r() * 16, "#0b131a", null, r);
+    R(x, 0, 44, 96, 10, "#0d150f"); R(x, 0, 45, 96, 3, "#24221f");
+    R(x, 20, 38, 22, 4, "#2b313b"); R(x, 25, 35, 12, 3, "#2b313b"); R(x, 27, 36, 8, 1, "#0a0e15"); disco(x, 24, 42, 2, "#09090b"); disco(x, 38, 42, 2, "#09090b");
+    for (let y = 0; y < 20; y++) { const hw = Math.round(y * 0.6); R(x, 70 - hw, 25 + y, hw * 2, 1, "#2f312d"); }
+    R(x, 67, 38, 6, 7, "#0b0b0a"); R(x, 68, 40, 4, 5, "rgba(255,140,50,.5)"); }
+  for (const c of [cs[1], cs[2]]) {
+    const x = c.getContext("2d"), r = rng(c === cs[1] ? 3 : 8);
+    for (let i = 0; i < 96 * 54 / 2; i++) R(x, r() * 96, r() * 54, 1, 1, `rgba(${80 + r() * 60},${90 + r() * 60},${110 + r() * 60},${r() * 0.25})`);
+    R(x, 44, 22, 8, 7, "#3a434d"); R(x, 45, 17, 1, 5, "#3a434d"); R(x, 50, 17, 1, 5, "#3a434d"); R(x, 45, 16, 6, 1, "#3a434d"); R(x, 47, 24, 2, 2, "#0b0e12");
+  }
+})();
+
+// subtítulo "cifrado": as letras embaralham de vez em quando
+(function cifra() {
+  const el = $("subtitulo"), orig = "Tomorrow's Cipher", simb = "ΔΞ#%&@01<>/\\|=+*";
+  setInterval(() => {
+    if ($("menu").hidden || Math.random() > 0.35) return;
+    let n = 0;
+    const id = setInterval(() => {
+      el.textContent = orig.split("").map((ch) => ch !== " " && Math.random() < 0.3 - n * 0.04 ? simb[(Math.random() * simb.length) | 0] : ch).join("");
+      if (++n > 7) { clearInterval(id); el.textContent = orig; }
+    }, 70);
+  }, 2600);
+})();
+
+mostrarCamada("menu");
+requestAnimationFrame(quadro);
+</script>
 </body>
 </html>
