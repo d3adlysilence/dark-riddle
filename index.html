@@ -119,6 +119,19 @@
   #acoes button:disabled { color: #4a5560; border-color: #2a3541; cursor: default; }
   #acoes .voltar { border-color: #3b4652; color: #9aa7b3; }
   #c.mao { cursor: pointer; }
+  #celular {
+    position: absolute; right: 1.2em; bottom: 0; width: 9.5em; transform: translateY(110%); transition: transform .5s ease;
+    background: linear-gradient(#2a2c2e, #1a1b1c); border: .15em solid #0d0d0e; border-radius: .6em .6em 0 0;
+    padding: .6em .6em 1.4em; box-shadow: 0 0 1.5em rgba(0,0,0,.8);
+  }
+  #celular.on { transform: translateY(0); }
+  #celular .antena { position: absolute; right: 1.2em; top: -1.6em; width: .35em; height: 1.6em; background: #151617; border-radius: .2em .2em 0 0; }
+  #celular .tela { background: #5f7a4e; color: #13200f; padding: .35em .45em; min-height: 6em; font-size: .95em; box-shadow: inset 0 0 .6em rgba(0,0,0,.5); }
+  #celular .de { border-bottom: .08em solid #2f4226; margin-bottom: .2em; font-size: .85em; letter-spacing: .1em; }
+  #celular .teclas-cel { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25em; margin-top: .5em; }
+  #celular .teclas-cel span { height: .7em; background: #3a3d40; border-radius: .15em; }
+  .analise img { height: 12em; width: auto; border: .1em solid #2c3640; }
+  #inv-info .pag { background: none; border: 0; color: #c9d4de; cursor: pointer; font-size: 1em; padding: 0 .2em; }
   #hud { pointer-events: none; }
   #hud #inventario, #hud #acoes { pointer-events: auto; }
   #pausa nav { margin-top: 0; }
@@ -199,6 +212,7 @@
       </div>
     </div>
     <div id="acoes" hidden></div>
+    <div id="celular"><div class="antena"></div><div class="tela"><div class="de"></div><div class="msg"></div></div><div class="teclas-cel"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
   </div>
 
   <div id="menu" class="camada">
@@ -417,6 +431,7 @@ function ajustarTela() {
   tela.style.setProperty("--s", s);
 }
 addEventListener("resize", ajustarTela); ajustarTela();
+addEventListener("scroll", () => { if (scrollX || scrollY) scrollTo(0, 0); });
 
 // =====================================================================================
 //  ARTE: céu, floresta ao fundo, chão
@@ -668,6 +683,12 @@ const Desenho = {
     }
     // marca raspada onde está o número (o número só aparece com luz)
     if (e.numero !== undefined) R(c, sx - 4, base - 28, 8, 12, fundo ? "#2a2826" : "#3e352c");
+    if (e.papel && !j.flags["papel" + e.i]) { // papel preso no tronco
+      const preto = e.papel.cor === "preto", py = base - 36;
+      R(c, sx - 4, py, 8, 10, preto ? "#0c0c0c" : "#bfb390"); R(c, sx - 4, py, 8, 1, preto ? "#2a2a2a" : "#d6cba9");
+      if (!preto) for (let k = 0; k < 3; k++) R(c, sx - 2, py + 3 + k * 2, 4 - (k % 2), 1, "#7d735c");
+      R(c, sx - 1, py - 1, 2, 1, "#8a8f94");
+    }
     if (fundo && !j.flags["folhas" + e.i]) { // folhagem cobrindo o tronco
       const r = rng(e.x);
       for (let i = 0; i < 9; i++) disco(c, sx - 10 + r() * 20, base - 38 + r() * 30, 6 + r() * 4, i % 3 ? "#1a3326" : "#22402f");
@@ -736,6 +757,17 @@ const Desenho = {
   },
   bunker(c, sx, e, t, j) {
     const topo = GY - 100, base = GY, meia = 64, fl = luzVela(t);
+    // corpo do bunker indo para o fundo (telhado da direita em perspectiva)
+    const fx = 46, fy = -16;
+    c.save();
+    c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.moveTo(sx + meia, base); c.lineTo(sx + meia + fx + 8, base + fy + 2); c.lineTo(sx + meia + fx + 30, base + fy + 6); c.lineTo(sx + meia + 18, base + 2); c.fill();
+    c.fillStyle = "#2b2d29"; c.beginPath(); c.moveTo(sx, topo); c.lineTo(sx + fx, topo + fy); c.lineTo(sx + meia + fx, base + fy); c.lineTo(sx + meia, base); c.closePath(); c.fill();
+    c.strokeStyle = "#20221e"; c.lineWidth = 1;
+    for (let k = 1; k < 7; k++) { const u = k / 7; c.beginPath(); c.moveTo(sx + fx * u, topo + fy * u); c.lineTo(sx + meia + fx * u, base + fy * u); c.stroke(); }
+    c.strokeStyle = "#3d3f3a"; c.beginPath(); c.moveTo(sx, topo); c.lineTo(sx + fx, topo + fy); c.stroke();
+    c.restore();
+    const rb = rng(77);
+    for (let i = 0; i < 40; i++) { const u = rb(), v2 = rb(); R(c, sx + fx * u + meia * v2, topo + fy * u + (base - topo) * v2, 1 + rb() * 3, 1, rb() < 0.5 ? "#232f1d" : "#2a3824"); }
     // massa de concreto em A
     for (let y = topo; y < base; y++) {
       const hw = Math.round(meia * (y - topo) / (base - topo)), d = y - topo;
@@ -914,6 +946,14 @@ Desenho.toco = function (c, sx, e) {
   R(c, sx - 8, base - 2, 3, 2, "#241e18"); R(c, sx + 6, base - 3, 3, 3, "#241e18"); R(c, sx - 5, base - 7, 3, 2, "#26341f");
 };
 
+function abrirCelular(j, e) {
+  j.flags["cel" + e.i] = 1; gravar(); j.celular = e;
+  const el = $("celular"); el.querySelector(".de").textContent = e.de || "";
+  el.querySelector(".msg").textContent = e.texto || "";
+  setTimeout(() => { el.classList.add("on"); for (let k = 0; k < 3; k++) setTimeout(() => Som.bip(1180, 0.09, "square", 0.04), k * 180); }, 200);
+}
+function fecharCelular(j) { $("celular").classList.remove("on"); j.celular = null; }
+
 // =====================================================================================
 //  VISÃO DE PERTO (portão e baldes): clicar nos objetos
 // =====================================================================================
@@ -950,10 +990,7 @@ function montarAcoes(j) {
   const bt = (txt, fn, ok = true, cls = "") => { const b = document.createElement("button"); b.textContent = txt; b.disabled = !ok; if (cls) b.className = cls; b.onclick = (ev) => { ev.stopPropagation(); fn(); document.activeElement.blur(); }; el.appendChild(b); };
   if (v.anim || v.ocupado) { el.hidden = true; return; }
   if (v.tipo === "baldes" && v.sel) bt("Take", () => acaoBalde(j, "pegar"));
-  if (v.tipo === "portao") for (const cap of CAPS(j.ents.find((e) => e.tipo === "areia"))) {
-    const i = idxBalde(cap); if (i >= 0) bt(`Pour the ${cap} kg bucket into the slot`, () => despejarNaFresta(j, cap), (save.inventario[i].areia | 0) > 0);
-  }
-  bt("Back", () => fecharVista(j), true, "voltar");
+  if (!el.children.length) el.hidden = true;
 }
 // quanto de areia aparece no balde (anima junto com o movimento)
 function nivel(j, cap) {
@@ -1032,8 +1069,18 @@ async function despejarNaFresta(j, cap) {
     v.despejo = null; v.ocupado = false; legenda("Nothing happens."); montarAcoes(j);
   }
 }
+// balde com areia no inventário: o "Fill" aparece perto da fresta
+function baldeParaFresta() {
+  for (const cap of [5, 3]) { const i = idxBalde(cap); if (i >= 0 && (save.inventario[i].areia | 0) > 0) return cap; }
+  return 0;
+}
+const BOTAO_FILL = { x: FRESTA.x - 60, y: FRESTA.y + 16, w: 32, h: 13 };
 function alvoVista(j, x, y) {
   const v = j.vista;
+  if (v.tipo === "portao") {
+    const b = BOTAO_FILL;
+    return !v.ocupado && baldeParaFresta() && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h ? "fill" : null;
+  }
   if (v.tipo !== "baldes") return null;
   for (const cap of CAPS(v.e)) { if (idxBalde(cap) >= 0) continue; const g = GEO[cap], top = g.rim - (v.lift[cap] || 0); if (Math.abs(x - g.cx) < g.w / 2 + 4 && y > top - 18 && y < top + g.h + 6) return "b" + cap; }
   if (x < 176 && y > 118) return "areia";
@@ -1041,9 +1088,10 @@ function alvoVista(j, x, y) {
 }
 cv.addEventListener("click", (ev) => {
   const j = J; if (!j || !j.vista || estado.pausado || modalAberto()) return;
-  const v = j.vista; if (v.anim || v.ocupado || v.tipo !== "baldes") return;
+  const v = j.vista; if (v.anim || v.ocupado) return;
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
   const a = alvoVista(j, x, y);
+  if (v.tipo === "portao") { if (a === "fill") despejarNaFresta(j, baldeParaFresta()); return; }
   if (a[0] === "b") {
     const cap = +a.slice(1);
     if (v.sel && v.sel !== cap) acaoBalde(j, "despejar");
@@ -1053,10 +1101,10 @@ cv.addEventListener("click", (ev) => {
   montarAcoes(j);
 });
 cv.addEventListener("mousemove", (ev) => {
-  const j = J; if (!j || !j.vista || j.vista.tipo !== "baldes") { cv.classList.remove("mao"); return; }
+  const j = J; if (!j || !j.vista) { cv.classList.remove("mao"); return; }
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
   const a = alvoVista(j, x, y);
-  cv.classList.toggle("mao", a[0] === "b" || (!!j.vista.sel));
+  cv.classList.toggle("mao", j.vista.tipo === "portao" ? a === "fill" : (a[0] === "b" || !!j.vista.sel));
 });
 
 function desenharVista(j, t) {
@@ -1174,6 +1222,13 @@ function vistaPortao(j, t) {
   R(ctx, fx + 30, fy - 26, 4, 4, "#22201d");
   // lanterna de parede apagada
   R(ctx, 322, 18, 4, 6, "#1b1c1e"); R(ctx, 314, 24, 20, 26, "#1d1e20"); R(ctx, 317, 27, 14, 20, "#272c2d"); R(ctx, 312, 50, 24, 3, "#151617");
+  // "Fill" pintado perto do buraco, só quando há um balde com areia
+  if (!v.despejo && baldeParaFresta()) {
+    const b = BOTAO_FILL, brilho = 0.75 + 0.25 * Math.sin(t * 3);
+    R(ctx, b.x, b.y, b.w, b.h, `rgba(12,14,16,${0.75})`); R(ctx, b.x, b.y, b.w, 1, `rgba(217,201,138,${brilho})`); R(ctx, b.x, b.y + b.h - 1, b.w, 1, `rgba(217,201,138,${brilho})`);
+    ctx.save(); ctx.fillStyle = `rgba(230,220,180,${brilho})`; ctx.font = "12px VT323, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Fill", b.x + b.w / 2, b.y + b.h / 2 + 1); ctx.restore();
+  }
   // balde despejando na fresta
   if (v.despejo) {
     const d = v.despejo, p = clamp((t - d.t0) / 1.4, 0, 1);
@@ -1362,6 +1417,7 @@ let ultimo = performance.now();
 function quadro(agora) {
   const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
   estado.t += dt;
+  if (tela.scrollTop || tela.scrollLeft) { tela.scrollTop = 0; tela.scrollLeft = 0; } // nada de rolar a tela
   if (estado.modo === "jogo" && J) { if (!estado.pausado && !modalAberto()) atualizar(J, dt); desenharJogo(J, estado.t); }
   else desenharMenuFundo(dt);
   for (const k in apertou) apertou[k] = false;
@@ -1371,6 +1427,8 @@ function quadro(agora) {
 function atualizar(j, dt) {
   const p = j.p;
   if (j.vista) { atualizarVista(j, dt); return; }
+  if (j.celular) { p.andando = false; if (apertou.usar) fecharCelular(j); return; }
+  for (const e of j.ents) if (e.tipo === "celular" && !j.flags["cel" + e.i] && p.x >= e.x) abrirCelular(j, e);
   if (apertou.pausa) { pausar(true); return; }
   if (apertou.som) { Som.mudo = !Som.mudo; Som.ajustar(); legenda(Som.mudo ? "Sound off" : "Sound on", 1.2); }
   if (apertou.inv) Inv.alternar();
@@ -1520,16 +1578,19 @@ function interagir(j, e) {
       } else legenda(e.textoDepois || "Nothing useful here.");
       break;
     case "arvore":
-      if (!lanternaAtiva(j)) legenda("Too dark to see the bark.");
-      else legenda(e.texto || "Something is scratched into the bark.");
+      if (e.papel && !f["papel" + e.i]) {
+        if (!pegarPapel(e.papel)) { legenda("No room in the inventory."); return; }
+        f["papel" + e.i] = 1; gravar(); legenda("You took the paper."); Som.bip(520, 0.06, "triangle", 0.04);
+      } else if (e.texto) legenda(e.texto);
       break;
     case "arvoreFolhas":
+      if (f["folhas" + e.i] && e.papel && !f["papel" + e.i]) { e.tipo = "arvore"; interagir(j, e); e.tipo = "arvoreFolhas"; break; }
       if (!f["folhas" + e.i]) {
         f["folhas" + e.i] = 1; gravar();
         for (let i = 0; i < 60; i++) j.particulas.push({ x: e.x - 12 + Math.random() * 24, y: GY - 60 + Math.random() * 36, vx: (Math.random() - 0.3) * 50, vy: -20 - Math.random() * 30, v: 1.5 + Math.random(), cor: Math.random() < 0.5 ? "#16291f" : "#21392b" });
         Som.bip(180, 0.15, "sawtooth", 0.02);
         legenda(e.texto || "You push the leaves aside.");
-      } else legenda(lanternaAtiva(j) ? "Something is scratched into the bark." : "Too dark to see the bark.");
+      }
       break;
     case "bunker":
       if (f.porta) return;
@@ -1553,6 +1614,14 @@ function interagir(j, e) {
   }
 }
 
+function pegarPapel(pg) {
+  const i = save.inventario.findIndex((it) => it && it.id === "papeis");
+  if (i >= 0) {
+    save.inventario[i].paginas.push(pg); Inv.pagina = save.inventario[i].paginas.length - 1;
+    gravar(); Inv.montar(); Inv.selecionar(i); Inv.mostrar(4.5); return true;
+  }
+  return darItem({ id: "papeis", nome: "Papers", descricao: "", paginas: [pg] });
+}
 // =====================================================================================
 //  INVENTÁRIO
 // =====================================================================================
@@ -1564,6 +1633,7 @@ function darItem(item) {
   if (s < 0) s = inv.findIndex((x) => !x);
   if (s < 0) return false;
   inv[s] = { ...item, descricao: item.descricao || "" }; delete inv[s].slot;
+  if (item.paginas) Inv.pagina = item.paginas.length - 1;
   gravar(); Inv.montar(); Inv.selecionar(s); Inv.mostrar(4.5);
   return true;
 }
@@ -1585,9 +1655,17 @@ const Inv = {
     const it = save.inventario[this.sel];
     if (it) {
       const n = document.createElement("span"); n.textContent = it.nome + (this.sel === 0 ? " (left hand)" : this.sel === 1 ? " (right hand)" : "");
-      const a = document.createElement("button"); a.className = "acao"; a.textContent = "Analyze";
-      a.onclick = () => analisar(it);
-      info.append(n, a);
+      const a = document.createElement("button"); a.className = "acao"; a.textContent = "Verify";
+      if (it.paginas) { // pilha de papéis num único espaço
+        const k = clamp(this.pagina || 0, 0, it.paginas.length - 1); this.pagina = k;
+        const pg = it.paginas[k];
+        n.textContent = `${pg.nome} (${k + 1}/${it.paginas.length})`;
+        const ant = document.createElement("button"); ant.className = "pag"; ant.textContent = "◀"; ant.disabled = k === 0;
+        const prx = document.createElement("button"); prx.className = "pag"; prx.textContent = "▶"; prx.disabled = k === it.paginas.length - 1;
+        ant.onclick = () => { this.pagina = k - 1; this.montar(); }; prx.onclick = () => { this.pagina = k + 1; this.montar(); };
+        a.onclick = () => analisar({ ...pg, id: "papel" });
+        info.append(ant, n, prx, a);
+      } else { a.onclick = () => analisar(it); info.append(n, a); }
     }
   },
   selecionar(i) { this.sel = i; this.montar(); },
@@ -1601,7 +1679,9 @@ const Inv = {
 
 // Analisar: mostra o item e baixa o arquivo dele para o computador do jogador
 async function analisar(it) {
-  const [c, x] = novoCanvas(40, 40); desenharItem(x, it.id, 20, 20, 3);
+  let c;
+  if (it.arquivo && /\.(png|jpe?g|gif|webp)$/i.test(it.arquivo)) { c = document.createElement("img"); c.src = it.arquivo; }
+  else { let x; [c, x] = novoCanvas(40, 40); desenharItem(x, it.id, 20, 20, 3); }
   const caixa = abrirModal(`<div class="caixa-escura"><div class="analise"><div></div><div><div class="nome"></div><div class="desc"></div><div class="baixou">Downloading file...</div></div></div><nav><button class="btn nav" data-fechar>Close</button></nav></div>`);
   caixa.querySelector(".analise > div").appendChild(c);
   caixa.querySelector(".nome").textContent = it.nome;
@@ -1610,8 +1690,9 @@ async function analisar(it) {
   try {
     let blob, nome;
     if (it.arquivo) {
-      const r = await fetch(it.arquivo); if (!r.ok) throw 0;
-      blob = await r.blob(); nome = it.arquivoNome || decodeURIComponent(it.arquivo.split("/").pop().split("?")[0]) || it.id;
+      nome = it.arquivoNome || decodeURIComponent(it.arquivo.split("/").pop().split("?")[0]) || it.id;
+      try { const r = await fetch(it.arquivo); if (!r.ok) throw 0; blob = await r.blob(); }
+      catch { const a = document.createElement("a"); a.href = it.arquivo; a.download = nome; a.target = "_blank"; document.body.appendChild(a); a.click(); a.remove(); aviso.textContent = `File: ${nome}`; return; }
     } else { blob = await cartaoDoItem(it); nome = `${it.id}.png`; }
     baixar(blob, nome); aviso.textContent = `File saved: ${nome}`;
   } catch { aviso.textContent = "Could not download the file."; }
@@ -1789,6 +1870,7 @@ function pausar(sim) {
   else { modalTecla = null; for (const k in teclas) teclas[k] = false; }
 }
 function voltarMenu() {
+  $("celular").classList.remove("on");
   if (J) { if (J.vista) fecharVista(J); save.x = Math.round(J.p.x); save.y = Math.round(J.p.y); gravar(); }
   estado.modo = "menu"; J = null; $("cenaTexto").hidden = true; Inv.esconder(); fecharModal();
   mostrarCamada("menu");
