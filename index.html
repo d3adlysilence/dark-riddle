@@ -408,13 +408,14 @@ const MAPA = {
 };
 addEventListener("keydown", (ev) => {
   if (ev.target && ev.target.tagName === "INPUT") return;
+  if (teclaEnigma(ev, true)) { ev.preventDefault(); return; }
   const a = MAPA[ev.code];
   if (modalTecla && modalTecla(ev)) { ev.preventDefault(); return; }
   if (a) { if (!teclas[a]) apertou[a] = true; teclas[a] = true; }
   if (ev.code.startsWith("Arrow") || ev.code === "Space") ev.preventDefault();
   navMenu(ev);
 });
-addEventListener("keyup", (ev) => { const a = MAPA[ev.code]; if (a) teclas[a] = false; });
+addEventListener("keyup", (ev) => { if (teclaEnigma(ev, false)) return; const a = MAPA[ev.code]; if (a) teclas[a] = false; });
 addEventListener("blur", () => { for (const k in teclas) teclas[k] = false; });
 let modalTecla = null; // quando um painel está aberto, ele recebe as teclas
 
@@ -857,8 +858,8 @@ const Desenho = {
     R(c, sx - 18, GY - 66, 36, 1, "#1a1a17");
   },
   porta(c, sx) { // entrada (por onde Alan veio)
-    R(c, sx - 11, GY - 34, 22, 34, "#0f1724"); R(c, sx - 11, GY - 34, 22, 34, "rgba(80,110,150,.15)");
-    R(c, sx - 13, GY - 36, 2, 36, "#2a2b27"); R(c, sx + 11, GY - 36, 2, 36, "#2a2b27"); R(c, sx - 13, GY - 36, 26, 2, "#2a2b27");
+    R(c, sx - 14, GY - 56, 28, 56, "#0f1724"); R(c, sx - 14, GY - 56, 28, 56, "rgba(80,110,150,.15)");
+    R(c, sx - 16, GY - 58, 2, 58, "#2a2b27"); R(c, sx + 14, GY - 58, 2, 58, "#2a2b27"); R(c, sx - 16, GY - 58, 32, 2, "#2a2b27");
   },
 };
 // ----- dentro do bunker: bagunça, rádio, máquina de cifra, cama, armários -----
@@ -884,7 +885,8 @@ Object.assign(Desenho, {
     }
   },
   radio(c, sx, e, t) { // rádio antigo com chave de Morse, numa mesa
-    const b = GY - 1;
+    R(c, sx - 22, GY - 10, 2, 9, "#2c2016"); R(c, sx + 20, GY - 10, 2, 9, "#2c2016");
+    const b = GY - 10;
     R(c, sx - 24, b - 17, 48, 3, "#3b2b1d"); R(c, sx - 24, b - 17, 48, 1, "#4d3a28");
     R(c, sx - 22, b - 14, 2, 14, "#2c2016"); R(c, sx + 20, b - 14, 2, 14, "#2c2016"); R(c, sx - 22, b - 6, 44, 1, "#241a12");
     // rádio
@@ -905,7 +907,8 @@ Object.assign(Desenho, {
     R(c, sx - 24, b - 15, 1, 6, "#151515"); R(c, sx - 26, b - 10, 3, 3, "#111"); R(c, sx + 16, b - 18, 6, 1, "#151515"); R(c, sx + 21, b - 17, 1, 8, "#151515");
   },
   maquinaCifra(c, sx, e) { // máquina de cifra de guerra (tampa aberta) numa escrivaninha
-    const b = GY - 1;
+    R(c, sx - 18, GY - 10, 3, 9, "#2c2016"); R(c, sx + 15, GY - 10, 3, 9, "#2c2016");
+    const b = GY - 10;
     R(c, sx - 20, b - 16, 40, 3, "#3d2e1f"); R(c, sx - 20, b - 16, 40, 1, "#503d2a");
     R(c, sx - 18, b - 13, 3, 13, "#2c2016"); R(c, sx + 15, b - 13, 3, 13, "#2c2016"); R(c, sx + 2, b - 13, 13, 9, "#2a1f15"); R(c, sx + 7, b - 10, 3, 1, "#6a5a3a");
     // caixa
@@ -936,7 +939,7 @@ Object.assign(Desenho, {
     R(c, sx + 2, b - 17, 16, 3, "#2f3a2c"); R(c, sx + 16, b - 15, 6, 7, "#2a3428"); R(c, sx + 20, b - 9, 4, 5, "#2a3428"); R(c, sx + 4, b - 17, 8, 1, "#3d4a39");
   },
   armarios(c, sx, e, t, j) { // fileira de armários de metal; um só está trancado
-    const n = e.n || 7, lw = 16, h = 46, b = GY - 1, x0 = Math.round(sx - n * lw / 2), r = rng(e.seed || 12);
+    const n = e.n || 7, lw = 16, h = 58, b = GY - 1, x0 = Math.round(sx - n * lw / 2), r = rng(e.seed || 12);
     for (let k = 0; k < n; k++) {
       const x = x0 + k * lw, top = b - h, trancado = k === (e.trancado ?? 4);
       const corpo = ["#3f4a3d", "#46503f", "#3b4638"][k % 3];
@@ -1019,52 +1022,6 @@ function vistaRadio(j, t) {
   for (const [px, py] of [[300, 146], [326, 146], [286, 172], [334, 172]]) { disco(ctx, px, py, 4, "#a7adb2"); R(ctx, px - 1, py - 3, 2, 6, "#6d7378"); }
   ctx.save(); ctx.strokeStyle = "#0c0c0c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(346, 186); ctx.bezierCurveTo(378, 180, 360, 140, 238, 140); ctx.stroke(); ctx.restore();
 }
-function vistaCifra(j, t) {
-  mesaDePerto(176);
-  const x0 = 62, x1 = 322;
-  // tampa aberta com as lâmpadas
-  R(ctx, x0, 8, x1 - x0, 82, "#131313"); R(ctx, x0, 8, x1 - x0, 2, "#2c2c2c"); R(ctx, x0 + 6, 14, x1 - x0 - 12, 70, "#191919");
-  const fileiras = ["QWERTZUIO", "ASDFGHJK", "PYXCVBNML"];
-  fileiras.forEach((f, l) => {
-    const n = f.length, esp = 26, ini = (x0 + x1) / 2 - (n - 1) * esp / 2;
-    for (let k = 0; k < n; k++) {
-      const cx = ini + k * esp, cy = 24 + l * 20, on = false;
-      disco(ctx, cx, cy, 8, "#0a0a0a"); disco(ctx, cx, cy, 6.5, on ? "#f2d27a" : "#cfccbf");
-      letrasVista(f[k], cx, cy + 1, 10, "#3a3832");
-    }
-  });
-  R(ctx, 238, 76, 54, 8, "#e9e4d6"); R(ctx, 239, 77, 52, 6, "#c83a2a"); // plaquinha vermelha
-  R(ctx, 90, 77, 46, 7, "#2a2a2a"); R(ctx, 91, 78, 44, 5, "#5d5d55");
-  // corpo e rotores
-  R(ctx, x0 - 4, 90, x1 - x0 + 8, 120, "#141414"); R(ctx, x0 - 4, 90, x1 - x0 + 8, 2, "#2f2f2f");
-  R(ctx, x0 + 4, 94, 140, 22, "#8f9396"); R(ctx, x0 + 4, 94, 140, 2, "#c2c6c9");
-  const pos = ["01", "24", "06"];
-  for (let k = 0; k < 3; k++) {
-    const rx = x0 + 30 + k * 40;
-    R(ctx, rx - 10, 92, 20, 26, "#5e6266"); for (let d = 0; d < 6; d++) R(ctx, rx + 10, 94 + d * 4, 3, 2, "#9aa0a5"); // dentes
-    R(ctx, rx - 7, 98, 14, 12, "#e8e4d8"); letrasVista(pos[k], rx, 104, 11, "#222");
-  }
-  R(ctx, x0 + 150, 96, 60, 18, "#1c1c1c"); R(ctx, x0 + 214, 100, 6, 10, "#55595c");
-  R(ctx, x0 + 4, 118, x1 - x0 - 8, 26, "#9c958a"); // placa das lâmpadas de baixo (lâmpadas brancas)
-  for (let k = 0; k < 13; k++) { disco(ctx, x0 + 18 + k * 18, 126, 3.5, "#efece3"); disco(ctx, x0 + 27 + k * 18, 137, 3.5, "#e7e3d8"); }
-  // teclado
-  fileiras.forEach((f, l) => {
-    const n = f.length, esp = 26, ini = (x0 + x1) / 2 - (n - 1) * esp / 2 + (l === 1 ? 6 : 0);
-    for (let k = 0; k < n; k++) {
-      const cx = ini + k * esp, cy = 152 + l * 16;
-      R(ctx, cx - 1, cy + 4, 3, 6, "#3a3a3a");
-      disco(ctx, cx, cy, 7.5, "#060606"); disco(ctx, cx, cy - 1, 6, "#2a2826");
-      letrasVista(f[k], cx, cy - 1, 10, "#e9e3cf");
-    }
-  });
-  // painel de plugues na frente
-  R(ctx, x0 - 4, 198, x1 - x0 + 8, 18, "#101010");
-  for (let k = 0; k < 13; k++) { const px = x0 + 8 + k * 19; R(ctx, px, 202, 3, 3, "#3a3a3a"); R(ctx, px + 6, 202, 3, 3, "#3a3a3a"); if (k % 3 === 0) { R(ctx, px - 1, 200, 11, 9, "#1c1c1c"); R(ctx, px + 1, 202, 7, 2, "#3e3e3e"); } }
-  ctx.save(); ctx.strokeStyle = "#0b0b0b"; ctx.lineWidth = 2;
-  for (let k = 0; k < 13; k += 3) { const px = x0 + 12 + k * 19; ctx.beginPath(); ctx.moveTo(px, 209); ctx.bezierCurveTo(px + 10, 240, px + 40, 240, px + 50, 209); ctx.stroke(); }
-  ctx.restore();
-}
-
 // cadeado de 5 letras no armário trancado
 const CAD = { x: 192, y: 118, larg: 150, alt: 72, roda: 22 };
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1144,15 +1101,262 @@ function alvoCadeado(j, x, y) {
   return null;
 }
 
+// =====================================================================================
+//  MÁQUINA ENIGMA (funciona de verdade: Enigma I, refletor UKW-B, rotores I a V)
+// =====================================================================================
+const EN_ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const EN_ROT = {
+  I: { w: "EKMFLGDQVZNTOWYHXUSPAIBRCJ", n: "Q" }, II: { w: "AJDKSIRUXBLHWTMCQGZNPYFVOE", n: "E" },
+  III: { w: "BDFHJLCPRTXVZNYEIWGAKMUSQO", n: "V" }, IV: { w: "ESOVPZJAYQUIRHXLNFTGKDCMWB", n: "J" },
+  V: { w: "VZBRGITYUPSDNHLXAWMJQOFECK", n: "Z" },
+};
+const EN_TIPOS = ["I", "II", "III", "IV", "V"];
+const EN_UKW = "YRUHQSLDPXNGOKMIEBFZCWVJAT"; // UKW-B
+const EN_FILAS = ["QWERTZUIO", "ASDFGHJK", "PYXCVBNML"];
+const eIx = (c) => c.charCodeAt(0) - 65, m26 = (n) => ((n % 26) + 26) % 26;
+function enigma() {
+  if (!save.enigma) save.enigma = { o: ["I", "II", "III"], ring: [0, 0, 0], pos: [0, 0, 0], plugs: [], fita: "" };
+  return save.enigma;
+}
+function enPar(c) { for (const [a, b] of enigma().plugs) { if (a === c) return b; if (b === c) return a; } return -1; }
+function enPassa(k, c, ida) {
+  const m = enigma(), w = EN_ROT[m.o[k]].w, s = m.pos[k] - m.ring[k], ent = m26(c + s);
+  const o = ida ? eIx(w[ent]) : w.indexOf(EN_ABC[ent]);
+  return m26(o - s);
+}
+function enPasso() { // inclui o "passo duplo" do rotor do meio
+  const m = enigma(), nM = m.pos[1] === eIx(EN_ROT[m.o[1]].n), nR = m.pos[2] === eIx(EN_ROT[m.o[2]].n);
+  const girou = [false, false, true];
+  if (nM) { m.pos[0] = m26(m.pos[0] + 1); girou[0] = true; }
+  if (nM || nR) { m.pos[1] = m26(m.pos[1] + 1); girou[1] = true; }
+  m.pos[2] = m26(m.pos[2] + 1);
+  return girou;
+}
+function enCifrar(letra) {
+  const girou = enPasso(); let x = eIx(letra);
+  const p = (c) => { const q = enPar(c); return q < 0 ? c : q; };
+  x = p(x); for (let k = 2; k >= 0; k--) x = enPassa(k, x, true);
+  x = eIx(EN_UKW[x]); for (let k = 0; k < 3; k++) x = enPassa(k, x, false);
+  return { saida: EN_ABC[p(x)], girou };
+}
+
+// ----- vista principal da máquina -----
+const EN = { x0: 62, x1: 322 };
+const enLampada = (c) => { for (let l = 0; l < 3; l++) { const i = EN_FILAS[l].indexOf(c); if (i >= 0) { const n = EN_FILAS[l].length; return { x: 192 - (n - 1) * 13 + i * 26, y: 24 + l * 20 }; } } };
+const enTeclaPos = (c) => { for (let l = 0; l < 3; l++) { const i = EN_FILAS[l].indexOf(c); if (i >= 0) { const n = EN_FILAS[l].length; return { x: 192 - (n - 1) * 13 + i * 26 + (l === 1 ? 6 : 0), y: 152 + l * 16 }; } } };
+const EN_FRENTE = "QWERTZUIOASDFGHJKPYXCVBNML";
+const enTomadaFrente = (c) => ({ x: EN.x0 + 4 + EN_FRENTE.indexOf(c) * 10, y: 203 });
+function enApertar(j, c) {
+  const v = j.vista; if (!v || v.tipo !== "cifra") return;
+  if (v.tecla) enSoltar(j);
+  const r = enCifrar(c), m = enigma();
+  v.tecla = c; v.lampada = r.saida; r.girou.forEach((g, k) => { if (g) v.giroT[k] = estado.t; });
+  m.fita = (m.fita + r.saida).slice(-40); gravar();
+  Som.bip(150, 0.04, "square", 0.05); Som.ruido(0.05, 2000, 3, 0.05);
+}
+function enSoltar(j) { const v = j.vista; if (v && v.tipo === "cifra" && v.tecla) { v.tecla = null; v.lampada = null; Som.bip(110, 0.03, "square", 0.03); } }
+function vistaCifra(j, t) {
+  const v = j.vista, m = enigma(), { x0, x1 } = EN;
+  mesaDePerto(176);
+  // tampa aberta com as lâmpadas
+  R(ctx, x0, 8, x1 - x0, 82, "#131313"); R(ctx, x0, 8, x1 - x0, 2, "#2c2c2c"); R(ctx, x0 + 6, 14, x1 - x0 - 12, 70, "#191919");
+  for (const c of EN_ABC) {
+    const p = enLampada(c), on = v.lampada === c;
+    if (on) { const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 20); g.addColorStop(0, "rgba(255,226,122,.55)"); g.addColorStop(1, "rgba(255,226,122,0)"); ctx.fillStyle = g; ctx.fillRect(p.x - 20, p.y - 20, 40, 40); }
+    disco(ctx, p.x, p.y, 8, "#0a0a0a"); disco(ctx, p.x, p.y, 6.5, on ? "#ffe8a0" : "#4b4943"); if (on) disco(ctx, p.x - 1, p.y - 1, 3, "#fffbe6");
+    letrasVista(c, p.x, p.y + 1, 10, on ? "#2b1d00" : "#8d877b");
+  }
+  R(ctx, 238, 76, 54, 8, "#e9e4d6"); R(ctx, 239, 77, 52, 6, "#c83a2a");
+  R(ctx, 90, 77, 46, 7, "#2a2a2a"); R(ctx, 91, 78, 44, 5, "#5d5d55");
+  // corpo e rotores (janelas com a letra de cada rotor)
+  R(ctx, x0 - 4, 90, x1 - x0 + 8, 120, "#141414"); R(ctx, x0 - 4, 90, x1 - x0 + 8, 2, "#2f2f2f");
+  const sobreRot = v.mira === "rotores";
+  R(ctx, x0 + 4, 94, 140, 22, sobreRot ? "#a3a8ab" : "#8f9396"); R(ctx, x0 + 4, 94, 140, 2, "#c2c6c9");
+  for (let k = 0; k < 3; k++) {
+    const rx = x0 + 30 + k * 40, giro = clamp((t - (v.giroT[k] || -9)) / 0.12, 0, 1), off = Math.round((1 - giro) * 3);
+    R(ctx, rx - 10, 92, 20, 26, "#5e6266"); for (let d = 0; d < 6; d++) R(ctx, rx + 10, 94 + ((d * 4 + off) % 24), 3, 2, "#9aa0a5");
+    R(ctx, rx - 7, 98, 14, 12, "#e8e4d8"); letrasVista(EN_ABC[m.pos[k]], rx, 104 + off, 12, "#222");
+  }
+  R(ctx, x0 + 150, 96, 60, 18, "#1c1c1c"); R(ctx, x0 + 214, 100, 6, 10, "#55595c");
+  R(ctx, x0 + 4, 118, x1 - x0 - 8, 26, "#9c958a");
+  for (let k = 0; k < 13; k++) { disco(ctx, x0 + 18 + k * 18, 126, 3.5, "#efece3"); disco(ctx, x0 + 27 + k * 18, 137, 3.5, "#e7e3d8"); }
+  // teclado
+  for (const c of EN_ABC) {
+    const p = enTeclaPos(c), d = v.tecla === c ? 2 : 0;
+    R(ctx, p.x - 1, p.y + 4, 3, 6, "#3a3a3a");
+    disco(ctx, p.x, p.y + 1, 7.5, "#060606"); disco(ctx, p.x, p.y - 1 + d, 7.5, "#0e0e0e"); disco(ctx, p.x, p.y - 1 + d, 6, d ? "#3a3734" : "#2a2826");
+    letrasVista(c, p.x, p.y - 1 + d, 10, "#e9e3cf");
+  }
+  // painel de tomadas na frente (mostra os cabos ligados)
+  const sobreTom = v.mira === "tomadas";
+  R(ctx, x0 - 4, 196, x1 - x0 + 8, 20, sobreTom ? "#1a1a1a" : "#101010");
+  for (const c of EN_FRENTE) { const p = enTomadaFrente(c); R(ctx, p.x, p.y, 3, 3, "#3a3a3a"); R(ctx, p.x + 4, p.y, 3, 3, "#3a3a3a"); }
+  ctx.save(); ctx.lineWidth = 2;
+  m.plugs.forEach(([a, b], i) => {
+    const pa = enTomadaFrente(EN_ABC[a]), pb = enTomadaFrente(EN_ABC[b]);
+    for (const p of [pa, pb]) { R(ctx, p.x - 1, p.y - 2, 9, 8, "#1c1c1c"); R(ctx, p.x, p.y - 1, 7, 1, "#3e3e3e"); }
+    ctx.strokeStyle = "#080808"; ctx.beginPath(); ctx.moveTo(pa.x + 3, pa.y + 6); ctx.bezierCurveTo(pa.x + 3, 236, pb.x + 3, 236, pb.x + 3, pb.y + 6); ctx.stroke();
+  });
+  ctx.restore();
+  // bloco de anotações a lápis (o que as lâmpadas acenderam)
+  R(ctx, 330, 118, 50, 92, "#d9d1bb"); R(ctx, 330, 118, 50, 4, "#8a2e22"); R(ctx, 330, 122, 50, 1, "#b9b09a");
+  const grupos = (m.fita.match(/.{1,5}/g) || []);
+  grupos.forEach((g, i) => letrasVista(g, 355, 130 + i * 10, 11, "rgba(50,46,52,.85)"));
+  R(ctx, 364, 196, 18, 3, "#6b5a2b"); R(ctx, 380, 196, 3, 3, "#d9b89a"); // lápis
+}
+function alvoCifra(x, y) {
+  for (const c of EN_ABC) { const p = enTeclaPos(c); if (Math.hypot(x - p.x, y - p.y) < 8) return "k" + c; }
+  if (x >= EN.x0 + 4 && x <= EN.x0 + 214 && y >= 90 && y <= 118) return "rotores";
+  if (x >= EN.x0 - 4 && x <= EN.x1 + 4 && y >= 194) return "tomadas";
+  if (x >= 330 && x <= 380 && y >= 118 && y <= 210) return "bloco";
+  return null;
+}
+
+// ----- zoom nos rotores: posição, tipo (entalhe) e Ringstellung -----
+const ROTZ = { cx: [130, 205, 280], topo: 22, alt: 104 };
+function vistaRotores(j, t) {
+  const v = j.vista, m = enigma();
+  R(ctx, 0, 0, W, H, "#121211");
+  for (let y = 0; y < H; y += 4) R(ctx, 0, y, W, 1, "#151514");
+  R(ctx, 20, 14, 344, 124, "#0b0b0a"); R(ctx, 20, 14, 344, 2, "#262622");
+  // refletor (fixo) e disco de entrada
+  R(ctx, 40, 22, 30, 104, "#2b2a26"); for (let y = 24; y < 124; y += 6) R(ctx, 40, y, 30, 3, "#232220");
+  ctx.save(); ctx.translate(55, 74); ctx.rotate(-Math.PI / 2); letrasVista("UKW B", 0, 0, 14, "#c9b98f"); ctx.restore();
+  R(ctx, 322, 30, 22, 88, "#2b2a26"); ctx.save(); ctx.translate(333, 74); ctx.rotate(-Math.PI / 2); letrasVista("ETW", 0, 0, 12, "#8a8270"); ctx.restore();
+  for (let k = 0; k < 3; k++) {
+    const cx = ROTZ.cx[k], tp = EN_ROT[m.o[k]], ent = eIx(tp.n);
+    // corpo do rotor e roda dentada
+    R(ctx, cx - 27, ROTZ.topo, 54, ROTZ.alt, "#3d3f42"); R(ctx, cx - 27, ROTZ.topo, 54, 2, "#62666a");
+    const gT = clamp((t - (v.giroT[k] || -9)) / 0.12, 0, 1), dz = v.giro[k] || 0, off = (1 - gT) * 16 * dz;
+    for (let y = ROTZ.topo + 2; y < ROTZ.topo + ROTZ.alt - 2; y += 5) { const yy = ROTZ.topo + 2 + m26(Math.round(y - ROTZ.topo + off)) % (ROTZ.alt - 4); R(ctx, cx + 20, yy, 7, 3, "#8c9196"); R(ctx, cx + 26, yy, 2, 3, "#5b5f63"); }
+    // anel de letras (janela)
+    R(ctx, cx - 22, ROTZ.topo + 6, 40, ROTZ.alt - 12, "#0b0b0a");
+    ctx.save(); ctx.beginPath(); ctx.rect(cx - 22, ROTZ.topo + 6, 40, ROTZ.alt - 12); ctx.clip();
+    const cy = ROTZ.topo + ROTZ.alt / 2;
+    for (const d of [-3, -2, -1, 0, 1, 2, 3]) {
+      const i = m26(m.pos[k] + d), yy = cy + d * 16 + off;
+      R(ctx, cx - 20, yy - 8, 36, 15, d === 0 ? "#efe6cc" : "#b9ad93");
+      if (i === ent) R(ctx, cx - 20, yy + 5, 36, 2, "#c8371e"); // entalhe
+      letrasVista(EN_ABC[i], cx - 2, yy, d === 0 ? 16 : 13, d === 0 ? "#000" : "#2a241c");
+    }
+    ctx.restore();
+    R(ctx, cx - 22, ROTZ.topo + 6, 40, 12, "rgba(0,0,0,.6)"); R(ctx, cx - 22, ROTZ.topo + ROTZ.alt - 18, 40, 12, "rgba(0,0,0,.6)");
+    R(ctx, cx - 23, cy - 9, 42, 1, "#c9b98f"); R(ctx, cx - 23, cy + 8, 42, 1, "#c9b98f");
+    // setas para girar
+    const seta = (y, cima, on) => { ctx.fillStyle = on ? "#efe6cc" : "#6b675e"; ctx.beginPath(); if (cima) { ctx.moveTo(cx - 2, y - 3); ctx.lineTo(cx - 7, y + 3); ctx.lineTo(cx + 3, y + 3); } else { ctx.moveTo(cx - 2, y + 3); ctx.lineTo(cx - 7, y - 3); ctx.lineTo(cx + 3, y - 3); } ctx.fill(); };
+    seta(ROTZ.topo - 5, true, v.mira === "c" + k); seta(ROTZ.topo + ROTZ.alt + 5, false, v.mira === "b" + k);
+    // placa do tipo (I a V) com a letra do entalhe
+    const py = 140;
+    R(ctx, cx - 27, py, 54, 22, "#2a2620"); R(ctx, cx - 27, py, 54, 1, "#4a4438");
+    letrasVista("◀", cx - 21, py + 11, 11, v.mira === "tm" + k ? "#efe6cc" : "#6b675e"); letrasVista("▶", cx + 21, py + 11, 11, v.mira === "tp" + k ? "#efe6cc" : "#6b675e");
+    letrasVista(m.o[k], cx - 4, py + 10, 17, "#e9e1c6"); letrasVista(tp.n, cx + 11, py + 12, 10, "#c8371e");
+    // Ringstellung: anel interno
+    const ry = 168;
+    R(ctx, cx - 27, ry, 54, 34, "#1f1d19"); R(ctx, cx - 27, ry, 54, 1, "#3d382f");
+    letrasVista("RING", cx, ry + 7, 10, "#8a8270");
+    letrasVista("◀", cx - 21, ry + 21, 11, v.mira === "rm" + k ? "#efe6cc" : "#6b675e"); letrasVista("▶", cx + 21, ry + 21, 11, v.mira === "rp" + k ? "#efe6cc" : "#6b675e");
+    letrasVista(String(m.ring[k] + 1).padStart(2, "0") + " " + EN_ABC[m.ring[k]], cx, ry + 21, 15, "#efe6cc");
+  }
+}
+function alvoRotores(x, y) {
+  for (let k = 0; k < 3; k++) {
+    const cx = ROTZ.cx[k]; if (Math.abs(x - cx) > 28) continue;
+    if (y >= ROTZ.topo - 10 && y < ROTZ.topo + ROTZ.alt / 2) return "c" + k;
+    if (y >= ROTZ.topo + ROTZ.alt / 2 && y <= ROTZ.topo + ROTZ.alt + 10) return "b" + k;
+    if (y >= 140 && y <= 162) return (x < cx ? "tm" : "tp") + k;
+    if (y >= 168 && y <= 202) return (x < cx ? "rm" : "rp") + k;
+  }
+  return null;
+}
+function acaoRotores(j, a) {
+  const v = j.vista, m = enigma(), k = +a.slice(-1), op = a.slice(0, -1);
+  if (op === "c" || op === "b") { const d = op === "c" ? -1 : 1; m.pos[k] = m26(m.pos[k] + d); v.giro[k] = d; v.giroT[k] = estado.t; Som.bip(1700, 0.02, "square", 0.025); }
+  else if (op === "tm" || op === "tp") {
+    const novo = EN_TIPOS[(EN_TIPOS.indexOf(m.o[k]) + (op === "tp" ? 1 : -1) + 5) % 5], outro = m.o.indexOf(novo);
+    if (outro >= 0 && outro !== k) m.o[outro] = m.o[k]; // cada rotor existe uma vez só: troca de lugar
+    m.o[k] = novo; Som.ruido(0.12, 500, 2, 0.08);
+  } else { m.ring[k] = m26(m.ring[k] + (op === "rp" ? 1 : -1)); Som.bip(1200, 0.02, "square", 0.025); }
+  gravar();
+}
+
+// ----- zoom no painel de tomadas (Steckerbrett) -----
+const TOM = (c) => { for (let l = 0; l < 3; l++) { const i = EN_FILAS[l].indexOf(c); if (i >= 0) return { x: 40 + i * 38 + (l === 1 ? 19 : 0), y: 48 + l * 58 }; } };
+const CORES_PLUGUE = ["#8a3b2e", "#5f6b3a", "#3f5a6e", "#7a6a3a", "#6a4a6a", "#4a6a5e", "#8a6a4a", "#5a5a7a", "#7a4a3a", "#4f5f4f", "#6e5a3a", "#3a4a5a", "#7a5a5a"];
+function enAnim(v) { return v.cabos || (v.cabos = []); }
+function vistaTomadas(j, t) {
+  const v = j.vista, m = enigma();
+  R(ctx, 0, 0, W, H, "#0f0f0e"); R(ctx, 10, 18, 364, 190, "#151514"); R(ctx, 10, 18, 364, 2, "#2a2a27");
+  for (let i = 0; i < 60; i++) R(ctx, 10 + hash01(i) * 364, 20 + hash01(i * 7) * 186, 1, 1, "#1e1e1c");
+  const ocupado = new Set(); m.plugs.forEach(([a, b]) => { ocupado.add(a); ocupado.add(b); });
+  for (const c of EN_ABC) {
+    const p = TOM(c), sel = v.pend === eIx(c), mira = v.mira === c;
+    letrasVista(c, p.x, p.y - 12, 12, sel ? "#ffe8a0" : mira ? "#efe6cc" : "#b8b0a1");
+    R(ctx, p.x - 9, p.y - 4, 18, 13, sel || mira ? "#3a3a36" : "#2a2a27"); R(ctx, p.x - 9, p.y - 4, 18, 1, "#45453f");
+    disco(ctx, p.x - 4, p.y + 2, 2.5, "#050505"); disco(ctx, p.x + 4, p.y + 2, 2.5, "#050505");
+  }
+  // cabos (com animação de encaixe)
+  const prog = (a) => a.saindo ? 1 - clamp((t - a.t0) / 0.3, 0, 1) : clamp((t - a.t0) / 0.35, 0, 1);
+  const pares = m.plugs.map(([a, b], i) => ({ a, b, i, anim: enAnim(v).find((q) => q.a === a && q.b === b) }));
+  for (const q of enAnim(v)) if (q.saindo && !pares.some((p) => p.a === q.a && p.b === q.b)) pares.push({ a: q.a, b: q.b, i: q.i, anim: q });
+  const plugue = (p, u, cor) => { // plugue: desce encaixando na tomada
+    const y = p.y - 6 - Math.round((1 - suave(u)) * 22);
+    R(ctx, p.x - 8, y, 16, 12, "#121212"); R(ctx, p.x - 8, y, 16, 1, "#3a3a3a"); R(ctx, p.x - 6, y + 3, 12, 2, cor);
+    for (let g = 0; g < 3; g++) R(ctx, p.x - 5 + g * 4, y + 7, 2, 3, "#2a2a2a");
+    return y + 12;
+  };
+  ctx.save(); ctx.lineCap = "round";
+  for (const pr of pares) {
+    const u = pr.anim ? prog(pr.anim) : 1, cor = CORES_PLUGUE[Math.min(pr.a, pr.b) % CORES_PLUGUE.length];
+    const pa = TOM(EN_ABC[pr.a]), pb = TOM(EN_ABC[pr.b]);
+    const ya = plugue(pa, u, cor), yb = plugue(pb, u, cor);
+    const fundo = Math.max(ya, yb) + 26 + Math.abs(pa.x - pb.x) * 0.15 + Math.abs(pa.y - pb.y) * 0.2;
+    ctx.strokeStyle = "#020202"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(pa.x, ya); ctx.bezierCurveTo(pa.x, fundo, pb.x, fundo, pb.x, yb); ctx.stroke();
+    ctx.strokeStyle = "rgba(140,140,135,.55)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pa.x - 1, ya); ctx.bezierCurveTo(pa.x - 1, fundo - 1, pb.x - 1, fundo - 1, pb.x - 1, yb); ctx.stroke();
+  }
+  ctx.restore();
+  if (v.pend != null) { const p = TOM(EN_ABC[v.pend]); plugue(p, 0.35 + 0.08 * Math.sin(t * 6), "#c9b98f"); }
+}
+function alvoTomadas(x, y) {
+  for (const c of EN_ABC) { const p = TOM(c); if (Math.abs(x - p.x) <= 16 && y >= p.y - 22 && y <= p.y + 14) return c; }
+  return null;
+}
+function acaoTomada(j, c) {
+  const v = j.vista, m = enigma(), i = eIx(c);
+  if ((v.cabos || []).some((q) => q.saindo && estado.t - q.t0 < 0.3)) return;
+  const at = m.plugs.findIndex((p) => p.includes(i));
+  if (at >= 0) { // tirar o cabo
+    const [a, b] = m.plugs[at]; m.plugs.splice(at, 1); v.pend = null;
+    enAnim(v).push({ a, b, i: at, t0: estado.t, saindo: true }); Som.bip(300, 0.05, "square", 0.04);
+  } else if (v.pend == null) { v.pend = i; Som.bip(500, 0.03, "triangle", 0.03); }
+  else if (v.pend === i) v.pend = null;
+  else if (m.plugs.length < 13) {
+    const par = [v.pend, i]; m.plugs.push(par); v.pend = null;
+    enAnim(v).push({ a: par[0], b: par[1], i: m.plugs.length - 1, t0: estado.t });
+    setTimeout(() => Som.bip(220, 0.05, "square", 0.05), 300);
+  }
+  v.cabos = enAnim(v).filter((q) => estado.t - q.t0 < 0.4 || !q.saindo);
+  gravar();
+}
+// teclado físico nas vistas da máquina: as letras vão para a máquina (o E também), Esc volta/sai
+function teclaEnigma(ev, desce) {
+  const j = J, v = j && j.vista; if (!v || !["cifra", "rotores", "tomadas"].includes(v.tipo) || estado.pausado || modalAberto()) return false;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+  const c = (ev.key || "").toUpperCase();
+  if (c.length !== 1 || c < "A" || c > "Z") return false;
+  if (v.tipo === "cifra") { if (desce && !ev.repeat) enApertar(j, c); else if (!desce && v.tecla === c) enSoltar(j); }
+  else if (v.tipo === "tomadas" && desce && !ev.repeat) acaoTomada(j, c);
+  return true;
+}
+
 // ----- muro com o portão de grade (fase 1) -----
 const hash01 = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 // pedras irregulares presas ao mundo (muro de pedra)
-function pedras(c, L, Rr, topo, base, ox, seed) {
+function pedras(c, L, Rr, topo, base, ox, seed, inicio) {
   const cores = ["#3a3b36", "#34352f", "#403f39", "#2f302b", "#383a33"];
   let y = topo, linha = 0;
   while (y < base) {
     const hh = 6 + Math.floor(hash01(linha * 7.3 + seed) * 4);
-    let wx = Math.floor((L - ox) / 40) * 40 - 40 + Math.floor(hash01(linha + seed) * 12);
+    let wx = inicio + Math.floor(hash01(linha + seed) * 12); // sempre do mesmo ponto do mundo: as pedras não mudam ao andar
     while (wx + ox < Rr) {
       const ww = 8 + Math.floor(hash01(wx * 1.7 + linha * 13 + seed) * 10), sx = wx + ox;
       if (sx + ww > L) {
@@ -1174,7 +1378,7 @@ Desenho.muro = function (c, sx, e, t, j) {
   const L = Math.max(-2, sx - (e.x - (e.de ?? e.x - 220))), Rr = Math.min(W + 2, sx + ((e.ate ?? e.x + 260) - e.x));
   if (Rr <= L) return;
   R(c, L, topo, Rr - L, base - topo, "#1b1c19");
-  pedras(c, L, Rr, topo, base, ox, 1);
+  pedras(c, L, Rr, topo, base, ox, 1, (e.de ?? e.x - 220) - 40);
   for (let x = L; x < Rr; x++) { // topo irregular, musgo, hera
     const wx = Math.round(x - ox), h = hash01(wx);
     R(c, x, topo - 1 - Math.round(h * 2), 1, 2, h < 0.5 ? "#26341f" : "#2f3a29");
@@ -1187,7 +1391,7 @@ Desenho.muro = function (c, sx, e, t, j) {
   }
   // pilares de pedra
   for (const [px, w] of [[sx - 38, 16], [sx + 22, 22]]) {
-    R(c, px, 96, w, base - 96, "#1b1c19"); pedras(c, px, px + w, 96, base, ox + 3, 7);
+    R(c, px, 96, w, base - 96, "#1b1c19"); pedras(c, px, px + w, 96, base, ox + 3, 7, px - ox - 3 - 20);
     R(c, px - 2, 92, w + 4, 4, "#45463f"); R(c, px - 2, 92, w + 4, 1, "#55564e");
     R(c, px - 2, 90, w + 4, 2, "#24331f");
   }
@@ -1276,6 +1480,7 @@ const bez = (a, b, c2, u) => (1 - u) ** 2 * a + 2 * (1 - u) * u * b + u * u * c2
 function abrirVista(j, tipo, e) {
   for (const k in teclas) teclas[k] = false;
   j.vista = { tipo, e, sel: null, anim: null, lift: {}, montes: [] };
+  if (["cifra", "rotores", "tomadas"].includes(tipo)) Object.assign(j.vista, { giro: {}, giroT: {}, pend: null, tecla: null, lampada: null, mira: null });
   if (tipo === "cadeado") Object.assign(j.vista, { letras: j.flags.cadeado || "AAAAA", sel: 0, giro: {}, giroT: {}, tentou: "" });
   if (tipo === "baldes") { // baldes carregados voltam para o chão, com a areia que tinham
     for (const cap of CAPS(e)) { const i = idxBalde(cap); if (i >= 0) { j.flags["b" + cap] = save.inventario[i].areia | 0; save.inventario[i] = null; } }
@@ -1286,6 +1491,8 @@ function abrirVista(j, tipo, e) {
 function fecharVista(j) { if (j.vista && j.vista.morseAperto) Som.desligarTom(); j.vista = null; $("acoes").hidden = true; cv.classList.remove("mao"); }
 function atualizarVista(j, dt) {
   const v = j.vista;
+  if (v.tipo === "rotores" || v.tipo === "tomadas") { if (apertou.pausa) abrirVista(j, "cifra", v.e); return; } // Esc volta para a máquina
+  if (v.tipo === "cifra") { if (apertou.pausa) { enSoltar(j); fecharVista(j); } return; }
   if ((apertou.pausa || apertou.usar) && !v.anim && !v.ocupado) { fecharVista(j); return; }
   if (apertou.inv) Inv.alternar();
   if (v.tipo === "cadeado") {
@@ -1391,7 +1598,9 @@ function alvoVista(j, x, y) {
   const v = j.vista;
   if (v.tipo === "cadeado") return v.ocupado || v.abriu ? null : alvoCadeado(j, x, y);
   if (v.tipo === "radio") return Math.hypot(x - 252, y - 152) < 12 || (x > 256 && x < 336 && y > 146 && y < 160) ? "morse" : null;
-  if (v.tipo === "cifra") return null;
+  if (v.tipo === "cifra") return alvoCifra(x, y);
+  if (v.tipo === "rotores") return alvoRotores(x, y);
+  if (v.tipo === "tomadas") return alvoTomadas(x, y);
   if (v.tipo === "portao") {
     const b = BOTAO_FILL;
     return !v.ocupado && baldeParaFresta() && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h ? "fill" : null;
@@ -1408,7 +1617,13 @@ cv.addEventListener("click", (ev) => {
   const a = alvoVista(j, x, y);
   if (v.tipo === "cadeado") { if (a === "abrir") tentarCadeado(j); else if (a) girarRoda(j, +a[1], a[0] === "c" ? -1 : 1); return; }
   if (v.tipo === "radio") return;
-  if (v.tipo === "cifra") return;
+  if (v.tipo === "cifra") {
+    if (a === "rotores" || a === "tomadas") { enSoltar(j); abrirVista(j, a, v.e); Som.ruido(0.15, 600, 2, 0.06); }
+    else if (a === "bloco" && enigma().fita) { enigma().fita = ""; gravar(); Som.ruido(0.25, 3000, 1, 0.08); } // arranca a folha do bloco
+    return;
+  }
+  if (v.tipo === "rotores") { if (a) acaoRotores(j, a); return; }
+  if (v.tipo === "tomadas") { if (a) acaoTomada(j, a); return; }
   if (v.tipo === "portao") { if (a === "fill") despejarNaFresta(j, baldeParaFresta()); return; }
   if (a[0] === "b") {
     const cap = +a.slice(1);
@@ -1429,7 +1644,12 @@ cv.addEventListener("mousedown", (ev) => {
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
   if (alvoVista(j, x, y) === "morse") { ev.preventDefault(); apertarMorse(true); }
 });
-addEventListener("mouseup", () => apertarMorse(false));
+cv.addEventListener("mousedown", (ev) => { // teclas da Enigma: a lâmpada fica acesa enquanto o botão estiver apertado
+  const j = J; if (!j || !j.vista || j.vista.tipo !== "cifra" || estado.pausado || modalAberto()) return;
+  const r = cv.getBoundingClientRect(), a = alvoCifra((ev.clientX - r.left) * W / r.width, (ev.clientY - r.top) * H / r.height);
+  if (a && a[0] === "k") { ev.preventDefault(); enApertar(j, a[1]); }
+});
+addEventListener("mouseup", () => { apertarMorse(false); if (J && J.vista && J.vista.tipo === "cifra") enSoltar(J); });
 addEventListener("keydown", (ev) => { if (ev.code === "Space" && !ev.repeat) apertarMorse(true); });
 // cadeado pelo teclado: cada tecla conta (não perde toques rápidos)
 addEventListener("keydown", (ev) => {
@@ -1446,13 +1666,14 @@ cv.addEventListener("mousemove", (ev) => {
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
   const a = alvoVista(j, x, y);
   const tv = j.vista.tipo;
+  if (["cifra", "rotores", "tomadas"].includes(tv)) { j.vista.mira = a; cv.classList.toggle("mao", !!a); return; }
   cv.classList.toggle("mao", tv === "cadeado" || tv === "radio" ? !!a : tv === "cifra" ? false : tv === "portao" ? a === "fill" : (a[0] === "b" || !!j.vista.sel));
 });
 
 function desenharVista(j, t) {
   const v = j.vista;
   if (v.tipo === "baldes") vistaBaldes(j, t); else if (v.tipo === "portao") vistaPortao(j, t);
-  else if (v.tipo === "radio") vistaRadio(j, t); else if (v.tipo === "cifra") vistaCifra(j, t); else if (v.tipo === "cadeado") vistaCadeado(j, t);
+  else if (v.tipo === "radio") vistaRadio(j, t); else if (v.tipo === "cifra") vistaCifra(j, t); else if (v.tipo === "rotores") vistaRotores(j, t); else if (v.tipo === "tomadas") vistaTomadas(j, t); else if (v.tipo === "cadeado") vistaCadeado(j, t);
   for (const q of j.particulas) R(ctx, q.x, q.y, 1, 1, q.cor);
   const g = ctx.createRadialGradient(W / 2, H / 2 + 10, 50, W / 2, H / 2, 240);
   g.addColorStop(0, "rgba(2,3,8,0)"); g.addColorStop(1, "rgba(2,3,8,.9)");
@@ -1602,7 +1823,8 @@ function desenharAlan(c, sx, fy, p, lanterna) {
   if (lanterna) { r(0, 8, 2, 3, C.jaq); r(2, 10, 3, 2, C.jaq); r(5, 10, 1, 2, C.pele); r(6, 10, 3, 2, C.lan); r(9, 10, 1, 2, p.luz ? C.luz : "#55585d"); }
   else { r(0 + Math.round(sw), 8, 2, 6, C.jaq); r(0 + Math.round(sw), 14, 2, 1, C.pele); }
 }
-function origemLuz(p) { return { x: p.x + p.dir * 9, y: p.y - 13 }; }
+const escAlan = () => (J && J.tipo === "interior" ? 2 : 1); // dentro do bunker o Alan aparece maior (proporção com a sala)
+function origemLuz(p) { const k = escAlan(); return { x: p.x + p.dir * 9 * k, y: p.y - 13 * k }; }
 
 // =====================================================================================
 //  CENA (montada a partir do que o servidor manda)
@@ -1634,10 +1856,10 @@ const prof = (e) => e.y ?? PROF[e.tipo] ?? 0;
 Object.assign(PROF, { bagunca: GY + 8, radio: GY - 2, maquinaCifra: GY - 2, cama: GY + 1, armarios: GY - 3, papelChao: GY + 16 });
 const xTrancado = (e) => Math.round(e.x - (e.n || 7) * 16 / 2) + (e.trancado ?? 4) * 16 + 8;
 Object.assign(INTERAGE, {
-  radio: (e) => ({ x: e.x, y: GY - 40 }),
-  maquinaCifra: (e) => ({ x: e.x, y: GY - 38 }),
+  radio: (e) => ({ x: e.x, y: GY - 50 }),
+  maquinaCifra: (e) => ({ x: e.x, y: GY - 46 }),
   cama: (e) => ({ x: e.x, y: GY - 24 }),
-  armarios: (e) => ({ x: xTrancado(e), y: GY - 52 }),
+  armarios: (e) => ({ x: xTrancado(e), y: GY - 64 }),
   papelChao: (e) => ({ x: e.x, y: prof(e) - 10 }),
 });
 
@@ -1719,7 +1941,7 @@ function desenharEscuridao(j, t) {
   luzX.fillStyle = g; luzX.fillRect(0, 0, W, H);
   luzX.globalCompositeOperation = "destination-out";
   const px = j.p.x - j.camX;
-  cortar(px, j.p.y - 12, 26, 0.35);
+  cortar(px, j.p.y - 12 * escAlan(), 26 * escAlan(), 0.35);
   const quentes = [];
   for (const e of j.ents) {
     const sx = e.x - j.camX, fl = luzVela(t + e.i);
@@ -1854,6 +2076,7 @@ function desenharJogo(j, t) {
   lista.sort((a, b) => a[0] - b[0]);
   for (const [, e] of lista) {
     if (e) Desenho[e.tipo](ctx, Math.round(e.x - cam), e, t, j);
+    else if (escAlan() > 1) { ctx.save(); ctx.translate(Math.round(j.p.x - cam), Math.round(j.p.y)); ctx.scale(escAlan(), escAlan()); desenharAlan(ctx, 0, 0, j.p, temItem("lanterna")); ctx.restore(); }
     else desenharAlan(ctx, Math.round(j.p.x - cam), Math.round(j.p.y), j.p, temItem("lanterna"));
   }
   for (const q of j.particulas) R(ctx, q.x - cam, q.y, 1, 1, q.cor);
@@ -1873,14 +2096,18 @@ function desenharJogo(j, t) {
 }
 // uma figura alta e escura que às vezes atravessa o fundo da floresta, entre as árvores de longe
 function desenharSombra(j, t) {
-  if (j.sombraEm === undefined) j.sombraEm = t + 10 + Math.random() * 15;
-  if (!j.sombra && t >= j.sombraEm) { const d = Math.random() < 0.5 ? 1 : -1; j.sombra = { d, x: d > 0 ? -20 : W + 20, t0: t }; }
+  if (!j.cena.sombra || j.flags.sombra) return; // só no começo da fase marcada com "sombra": true, uma vez
+  if (j.sombraEm === undefined) j.sombraEm = t + 2.5;
+  if (!j.sombra && t >= j.sombraEm) j.sombra = { d: 1, x: -20, t0: t };
   const s = j.sombra; if (!s) return;
-  const u = t - s.t0; s.x = (s.d > 0 ? -20 : W + 20) + s.d * u * 22;
-  if (s.x < -30 || s.x > W + 30) { j.sombra = null; j.sombraEm = t + 30 + Math.random() * 40; return; }
-  const x = Math.round(s.x), pe = 158, passo = Math.sin(u * 4), cor = "rgba(1,2,4,.95)";
+  const u = t - s.t0; s.x = -20 + u * 75;
+  if (s.x > W + 30) { j.sombra = null; j.flags.sombra = 1; gravar(); return; }
+  const x = Math.round(s.x), pe = 158, passo = Math.sin(u * 7), cor = "rgba(1,2,4,.97)";
+  const halo = ctx.createRadialGradient(x, pe - 22, 4, x, pe - 22, 34); // névoa clara atrás, para a silhueta aparecer
+  halo.addColorStop(0, "rgba(120,145,175,.22)"); halo.addColorStop(1, "rgba(120,145,175,0)");
+  ctx.fillStyle = halo; ctx.fillRect(x - 34, pe - 56, 68, 68);
   R(ctx, x - 2, pe - 42, 4, 5, cor);                 // cabeça
-  if (Math.sin(u * 1.7) > -0.6) { R(ctx, x + (s.d > 0 ? 0 : -1), pe - 40, 1, 1, "rgba(170,185,200,.55)"); R(ctx, x + (s.d > 0 ? 2 : 1), pe - 40, 1, 1, "rgba(170,185,200,.55)"); } // olhos (piscam)
+  if (Math.sin(u * 1.7) > -0.6) { R(ctx, x + (s.d > 0 ? 0 : -1), pe - 40, 1, 1, "rgba(220,230,240,.8)"); R(ctx, x + (s.d > 0 ? 2 : 1), pe - 40, 1, 1, "rgba(220,230,240,.8)"); } // olhos (piscam)
   R(ctx, x - 4, pe - 37, 9, 2, cor); R(ctx, x - 6, pe - 40, 2, 3, cor); R(ctx, x + 5, pe - 40, 2, 3, cor); // ombros pontudos
   R(ctx, x - 3, pe - 36, 7, 15, cor);                // tronco
   R(ctx, x - 5, pe - 36, 2, 19 + Math.round(passo), cor); R(ctx, x + 4, pe - 36, 2, 19 - Math.round(passo), cor); // braços compridos
@@ -1942,9 +2169,8 @@ function interagir(j, e) {
       if (!f.carro && (e.itens || e.item)) {
         const itens = e.itens || [e.item];
         if (save.inventario.filter((x) => !x).length < itens.length) { legenda("No room in the inventory."); return; }
-        for (const it of itens) darItem(it);
+        for (const it of itens) darItem(e.nota && it.id === "carta" && !it.nota ? { ...it, nota: e.nota } : it);
         f.carro = 1; gravar(); legenda(e.textoPegar || "You took the items."); Som.bip(660, 0.08, "triangle", 0.06); setTimeout(() => Som.bip(990, 0.1, "triangle", 0.05), 90);
-        if (e.nota) setTimeout(() => abrirPapel(e.nota), 900);
       } else legenda(e.textoDepois || "Nothing useful here.");
       break;
     case "arvore":
@@ -2066,6 +2292,7 @@ const Inv = {
 
 // Analisar: mostra o item e baixa o arquivo dele para o computador do jogador
 async function analisar(it) {
+  if (it.nota) { abrirPapel(it.nota); return; } // cartas: abre para ler
   let c;
   if (it.arquivo && /\.(png|jpe?g|gif|webp)$/i.test(it.arquivo)) { c = document.createElement("img"); c.src = it.arquivo; }
   else { let x; [c, x] = novoCanvas(40, 40); desenharItem(x, it.id, 20, 20, 3); }
