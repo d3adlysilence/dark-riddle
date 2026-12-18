@@ -375,6 +375,18 @@ const Som = {
     src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
   },
   areia(dur) { this.ruido(dur, 2400, 0.7, 0.06); },
+  tom: null,
+  ligarTom(f = 700) { // bip que dura enquanto o botão estiver apertado
+    if (!this.ac || this.mudo || this.tom) return;
+    const o = this.ac.createOscillator(), g = this.ac.createGain(), t0 = this.ac.currentTime;
+    o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.07, t0 + 0.006);
+    o.connect(g); g.connect(this.ac.destination); o.start(); this.tom = { o, g };
+  },
+  desligarTom() {
+    if (!this.tom) return;
+    const { o, g } = this.tom, t0 = this.ac.currentTime; this.tom = null;
+    g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(g.gain.value, t0); g.gain.linearRampToValueAtTime(0, t0 + 0.012); o.stop(t0 + 0.03);
+  },
   ronco(dur) { this.ruido(dur, 120, 1.5, 0.25); this.bip(55, dur, "sawtooth", 0.03); },
   bip(f = 880, dur = 0.06, tipo = "square", vol = 0.05) {
     if (!this.ac || this.mudo) return;
@@ -391,7 +403,7 @@ const Som = {
 const teclas = {}, apertou = {};
 const MAPA = {
   ArrowLeft: "esq", KeyA: "esq", ArrowRight: "dir", KeyD: "dir", ArrowDown: "baixo", KeyS: "baixo", ArrowUp: "cima", KeyW: "cima",
-  KeyE: "usar", KeyI: "inv", KeyP: "pausa", Escape: "pausa", KeyF: "lanterna", KeyM: "som",
+  KeyE: "usar", KeyI: "inv", Enter: "ok", NumpadEnter: "ok", Space: "espaco", KeyP: "pausa", Escape: "pausa", KeyF: "lanterna", KeyM: "som",
   Digit1: "s1", Digit2: "s2", Digit3: "s3", Digit4: "s4", Digit5: "s5", Digit6: "s6", Digit7: "s7",
 };
 addEventListener("keydown", (ev) => {
@@ -999,7 +1011,7 @@ function vistaRadio(j, t) {
   disco(ctx, 260, 64, 8, "#111"); disco(ctx, 304, 64, 8, "#111"); disco(ctx, 260, 64, 4, "#2a2a2a"); disco(ctx, 304, 64, 4, "#2a2a2a");
   R(ctx, 252, 66, 16, 86, "#1a1714"); R(ctx, 296, 66, 16, 86, "#1a1714"); // suportes
   // chave de Morse (cromada, pomo preto)
-  const pr = j.vista.morse && estado.t - j.vista.morse < 0.15 ? 2 : 0;
+  const pr = j.vista.morseAperto ? 2 : 0;
   R(ctx, 236, 168, 110, 34, "#8d9399"); R(ctx, 236, 168, 110, 2, "#c9ced3"); R(ctx, 236, 200, 110, 2, "#5d6267"); // base cromada
   R(ctx, 270, 162, 60, 14, "#121212"); // bloco preto
   R(ctx, 256, 150 + pr, 80, 6, "#b9bfc4"); R(ctx, 256, 150 + pr, 80, 1, "#e6eaed"); // alavanca
@@ -1065,8 +1077,8 @@ function girarRoda(j, k, d) {
   Som.bip(1800 + d * 200, 0.02, "square", 0.025);
 }
 async function tentarCadeado(j) {
-  const v = j.vista; if (v.ocupado || v.letras === v.tentou) return;
-  v.ocupado = true; v.tentou = v.letras;
+  const v = j.vista; if (v.ocupado || v.abriu) return;
+  v.ocupado = true; v.apertouBotao = estado.t;
   try {
     const r = await falar({ resposta: v.letras });
     if (r.correto && j.vista === v) {
@@ -1074,8 +1086,8 @@ async function tentarCadeado(j) {
       v.abriu = estado.t; Som.bip(500, 0.08, "square", 0.04); setTimeout(() => Som.bip(260, 0.2, "sawtooth", 0.04), 120);
       await espera(1500); fecharVista(j); passarDeFase(j, v.e, r); return;
     }
-    Som.bip(120, 0.08, "square", 0.03);
-  } catch (err) { legenda(err.message); v.tentou = ""; }
+    v.falhou = estado.t; Som.bip(120, 0.08, "square", 0.04); setTimeout(() => Som.bip(95, 0.1, "square", 0.04), 90);
+  } catch (err) { legenda(err.message); }
   v.ocupado = false;
 }
 function vistaCadeado(j, t) {
@@ -1089,7 +1101,7 @@ function vistaCadeado(j, t) {
   // trinco
   R(ctx, 232, 40, 20, 40, "#7b8278"); R(ctx, 232, 40, 20, 2, "#a3aaa0"); R(ctx, 236, 48, 12, 12, "#1a1d19");
   // arco do cadeado (sobe quando abre)
-  const sobe = v.abriu ? clamp((t - v.abriu) / 0.4, 0, 1) * 16 : 0;
+  const sobe = v.abriu ? clamp((t - v.abriu) / 0.4, 0, 1) * 16 : (v.falhou && t - v.falhou < 0.35 ? Math.abs(Math.sin((t - v.falhou) * 40)) * 3 : 0);
   ctx.save(); ctx.strokeStyle = "#9ea4a8"; ctx.lineWidth = 9; ctx.beginPath();
   ctx.moveTo(CAD.x - 40, CAD.y - CAD.alt / 2 + 6 - sobe); ctx.lineTo(CAD.x - 40, CAD.y - CAD.alt / 2 - 22 - sobe);
   ctx.arc(CAD.x, CAD.y - CAD.alt / 2 - 22 - sobe, 40, Math.PI, 0); ctx.lineTo(CAD.x + 40, CAD.y - CAD.alt / 2 + 6 - (sobe ? sobe + 8 : 0)); ctx.stroke();
@@ -1118,8 +1130,16 @@ function vistaCadeado(j, t) {
   R(ctx, xRoda(0) - CAD.roda / 2 - 5, CAD.y - 1, 5 * (CAD.roda + 4) + 6, 1, "rgba(200,170,90,.25)");
   // fecho de cima (marca da linha)
   R(ctx, xRoda(0) - CAD.roda / 2 - 8, CAD.y - 2, 3, 4, "#c2a65a"); R(ctx, xRoda(4) + CAD.roda / 2 + 5, CAD.y - 2, 3, 4, "#c2a65a");
+  // botão de abrir, embaixo do cadeado
+  if (!v.abriu) {
+    const b = BOTAO_ABRIR, ap = v.ocupado || (v.apertouBotao && t - v.apertouBotao < 0.15);
+    R(ctx, b.x, b.y + 2, b.w, b.h, "#3a3016"); R(ctx, b.x, b.y + (ap ? 2 : 0), b.w, b.h, "#9a8240"); R(ctx, b.x, b.y + (ap ? 2 : 0), b.w, 1, "#d0b468");
+    letrasVista("Open", b.x + b.w / 2, b.y + b.h / 2 + 1 + (ap ? 2 : 0), 12, "#2a2210");
+  }
 }
+const BOTAO_ABRIR = { x: CAD.x - 18, y: CAD.y + CAD.alt / 2 + 8, w: 36, h: 13 };
 function alvoCadeado(j, x, y) {
+  const b = BOTAO_ABRIR; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h + 2) return "abrir";
   for (let k = 0; k < 5; k++) { const cx = xRoda(k); if (Math.abs(x - cx) <= CAD.roda / 2 + 1 && Math.abs(y - CAD.y) <= 24) return (y < CAD.y ? "c" : "b") + k; }
   return null;
 }
@@ -1263,19 +1283,12 @@ function abrirVista(j, tipo, e) {
   }
   Inv.esconder(); montarAcoes(j);
 }
-function fecharVista(j) { j.vista = null; $("acoes").hidden = true; cv.classList.remove("mao"); }
+function fecharVista(j) { if (j.vista && j.vista.morseAperto) Som.desligarTom(); j.vista = null; $("acoes").hidden = true; cv.classList.remove("mao"); }
 function atualizarVista(j, dt) {
   const v = j.vista;
   if ((apertou.pausa || apertou.usar) && !v.anim && !v.ocupado) { fecharVista(j); return; }
   if (apertou.inv) Inv.alternar();
   if (v.tipo === "cadeado") {
-    if (!v.ocupado && !v.abriu) {
-      if (apertou.esq) v.sel = (v.sel + 4) % 5;
-      if (apertou.dir) v.sel = (v.sel + 1) % 5;
-      if (apertou.cima) girarRoda(j, v.sel, -1);
-      if (apertou.baixo) girarRoda(j, v.sel, 1);
-      if (v.mudou && estado.t - v.mudou > 0.7) { v.mudou = 0; tentarCadeado(j); }
-    }
     return;
   }
   if (v.tipo === "radio" || v.tipo === "cifra") return;
@@ -1393,8 +1406,8 @@ cv.addEventListener("click", (ev) => {
   const v = j.vista; if (v.anim || v.ocupado) return;
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
   const a = alvoVista(j, x, y);
-  if (v.tipo === "cadeado") { if (a) girarRoda(j, +a[1], a[0] === "c" ? -1 : 1); return; }
-  if (v.tipo === "radio") { if (a) { v.morse = estado.t; Som.bip(720, 0.12, "sine", 0.06); } return; }
+  if (v.tipo === "cadeado") { if (a === "abrir") tentarCadeado(j); else if (a) girarRoda(j, +a[1], a[0] === "c" ? -1 : 1); return; }
+  if (v.tipo === "radio") return;
   if (v.tipo === "cifra") return;
   if (v.tipo === "portao") { if (a === "fill") despejarNaFresta(j, baldeParaFresta()); return; }
   if (a[0] === "b") {
@@ -1405,6 +1418,29 @@ cv.addEventListener("click", (ev) => {
   else if (v.sel) acaoBalde(j, "esvaziar", { x: clamp(x, 190, 320), y: clamp(y, 110, 140) });
   montarAcoes(j);
 });
+// chave de Morse: o bip dura enquanto o botão do mouse (ou a barra de espaço) ficar apertado
+function apertarMorse(sim) {
+  const v = J && J.vista; if (!v || v.tipo !== "radio") { Som.desligarTom(); return; }
+  if (sim === !!v.morseAperto) return;
+  v.morseAperto = sim; if (sim) Som.ligarTom(); else Som.desligarTom();
+}
+cv.addEventListener("mousedown", (ev) => {
+  const j = J; if (!j || !j.vista || j.vista.tipo !== "radio" || estado.pausado || modalAberto()) return;
+  const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
+  if (alvoVista(j, x, y) === "morse") { ev.preventDefault(); apertarMorse(true); }
+});
+addEventListener("mouseup", () => apertarMorse(false));
+addEventListener("keydown", (ev) => { if (ev.code === "Space" && !ev.repeat) apertarMorse(true); });
+// cadeado pelo teclado: cada tecla conta (não perde toques rápidos)
+addEventListener("keydown", (ev) => {
+  const j = J, v = j && j.vista; if (!v || v.tipo !== "cadeado" || v.ocupado || v.abriu || estado.pausado || modalAberto()) return;
+  const k = MAPA[ev.code];
+  if (k === "esq") v.sel = (v.sel + 4) % 5; else if (k === "dir") v.sel = (v.sel + 1) % 5;
+  else if (k === "cima") girarRoda(j, v.sel, -1); else if (k === "baixo") girarRoda(j, v.sel, 1);
+  else if (k === "ok") tentarCadeado(j);
+});
+addEventListener("keyup", (ev) => { if (ev.code === "Space") apertarMorse(false); });
+addEventListener("blur", () => apertarMorse(false));
 cv.addEventListener("mousemove", (ev) => {
   const j = J; if (!j || !j.vista) { cv.classList.remove("mao"); return; }
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
@@ -1807,6 +1843,7 @@ function desenharJogo(j, t) {
     ctx.drawImage(j.longe, -Math.round(cam * 0.15), 0);
     nevoa(t, 0.5);
     ctx.drawImage(j.meio, -Math.round(cam * 0.42), 0);
+    desenharSombra(j, t);
     ctx.drawImage(j.arvPerto, -Math.round(cam * 0.68), 0);
     ctx.drawImage(j.chao, -Math.round(cam), 0);
   }
@@ -1833,6 +1870,22 @@ function desenharJogo(j, t) {
     R(ctx, sx - 5, sy - 5, 11, 11, "#0b0e12"); R(ctx, sx - 4, sy - 4, 9, 9, "#d9dee3"); R(ctx, sx - 4, sy + 4, 9, 1, "#8b939b");
     letra(ctx, "E", sx - 1, sy - 3, "#101418");
   }
+}
+// uma figura alta e escura que às vezes atravessa o fundo da floresta, entre as árvores de longe
+function desenharSombra(j, t) {
+  if (j.sombraEm === undefined) j.sombraEm = t + 10 + Math.random() * 15;
+  if (!j.sombra && t >= j.sombraEm) { const d = Math.random() < 0.5 ? 1 : -1; j.sombra = { d, x: d > 0 ? -20 : W + 20, t0: t }; }
+  const s = j.sombra; if (!s) return;
+  const u = t - s.t0; s.x = (s.d > 0 ? -20 : W + 20) + s.d * u * 22;
+  if (s.x < -30 || s.x > W + 30) { j.sombra = null; j.sombraEm = t + 30 + Math.random() * 40; return; }
+  const x = Math.round(s.x), pe = 158, passo = Math.sin(u * 4), cor = "rgba(1,2,4,.95)";
+  R(ctx, x - 2, pe - 42, 4, 5, cor);                 // cabeça
+  if (Math.sin(u * 1.7) > -0.6) { R(ctx, x + (s.d > 0 ? 0 : -1), pe - 40, 1, 1, "rgba(170,185,200,.55)"); R(ctx, x + (s.d > 0 ? 2 : 1), pe - 40, 1, 1, "rgba(170,185,200,.55)"); } // olhos (piscam)
+  R(ctx, x - 4, pe - 37, 9, 2, cor); R(ctx, x - 6, pe - 40, 2, 3, cor); R(ctx, x + 5, pe - 40, 2, 3, cor); // ombros pontudos
+  R(ctx, x - 3, pe - 36, 7, 15, cor);                // tronco
+  R(ctx, x - 5, pe - 36, 2, 19 + Math.round(passo), cor); R(ctx, x + 4, pe - 36, 2, 19 - Math.round(passo), cor); // braços compridos
+  const a = Math.round(passo * 3);
+  R(ctx, x - 3 + a, pe - 21, 2, 21, cor); R(ctx, x + 2 - a, pe - 21, 2, 21, cor); // pernas
 }
 function nevoa(t, camada) {
   ctx.save();
