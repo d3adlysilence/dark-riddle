@@ -131,6 +131,26 @@
   #celular .teclas-cel { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25em; margin-top: .5em; }
   #celular .teclas-cel span { height: .7em; background: #3a3d40; border-radius: .15em; }
   .analise img { height: 12em; width: auto; border: .1em solid #2c3640; }
+  #inv-verify { align-self: flex-end; height: 2.6em; margin-left: .4em; background: rgba(20,28,36,.92); border: .1em solid #5c7891; color: #dbe6ef; padding: 0 .7em; cursor: pointer; font: inherit; font-size: 1em; }
+  #inv-verify:hover, #inv-verify:focus { background: #33495c; outline: none; }
+  #inv-verify[hidden] { display: block; visibility: hidden; }
+  .verificar { display: flex; flex-direction: column; align-items: center; gap: .5em; width: 88%; max-width: 46em; }
+  .verificar .meio { display: flex; align-items: center; gap: 1em; width: 100%; justify-content: center; }
+  .verificar .seta { background: none; border: 0; color: #c9d4de; font-size: 2em; cursor: pointer; padding: 0 .3em; font-family: inherit; }
+  .verificar .seta:hover { color: #fff; }
+  .verificar .seta:focus { outline: none; }
+  .verificar .seta:disabled { visibility: hidden; }
+  .verificar .vitem { display: flex; align-items: center; justify-content: center; min-height: 10em; }
+  .verificar .vitem img { max-height: 15em; max-width: 30em; border: .1em solid #2c3640; box-shadow: 0 0 2em rgba(0,0,0,.9); }
+  .verificar .vitem canvas { width: 9em; image-rendering: pixelated; background: #0c0f13; border: .1em solid #2c3640; }
+  .verificar .vitem .papel { max-height: 15em; overflow: auto; }
+  .verificar .rodape { text-align: center; background: rgba(8,11,16,.85); padding: .2em .8em; max-width: 34em; }
+  .verificar .nome { color: #fff; font-size: 1.2em; }
+  .verificar .desc { color: #aeb9c3; font-size: .95em; }
+  .verificar .cont { color: #6f8090; font-size: .8em; letter-spacing: .1em; }
+  .analisar-btn { position: absolute; right: 1.2em; bottom: 1em; background: rgba(20,28,36,.95); border: .1em solid #86a9c8; color: #e6eef5; padding: .1em .9em; cursor: pointer; font: inherit; font-size: 1.1em; }
+  .analisar-btn:hover, .analisar-btn:focus { background: #33495c; outline: none; }
+  .analisar-msg { position: absolute; right: 1.2em; bottom: 2.9em; color: #7fa6c9; font-size: .85em; }
   #inv-info .pag { background: none; border: 0; color: #c9d4de; cursor: pointer; font-size: 1em; padding: 0 .2em; }
   #hud { pointer-events: none; }
   #hud #inventario, #hud #acoes { pointer-events: auto; }
@@ -209,6 +229,7 @@
         <div class="grupo"><div class="rot">HANDS</div><div class="linha" id="inv-maos"></div></div>
         <div class="sep"></div>
         <div class="grupo"><div class="rot">BACKPACK</div><div class="linha" id="inv-mochila"></div></div>
+        <button id="inv-verify">Verify</button>
       </div>
     </div>
     <div id="acoes" hidden></div>
@@ -403,7 +424,7 @@ const Som = {
 const teclas = {}, apertou = {};
 const MAPA = {
   ArrowLeft: "esq", KeyA: "esq", ArrowRight: "dir", KeyD: "dir", ArrowDown: "baixo", KeyS: "baixo", ArrowUp: "cima", KeyW: "cima",
-  KeyE: "usar", KeyI: "inv", Enter: "ok", NumpadEnter: "ok", Space: "espaco", KeyP: "pausa", Escape: "pausa", KeyF: "lanterna", KeyM: "som",
+  KeyE: "usar", KeyI: "inv", ShiftLeft: "correr", ShiftRight: "correr", Enter: "ok", NumpadEnter: "ok", Space: "espaco", KeyP: "pausa", Escape: "pausa", KeyF: "lanterna", KeyM: "som",
   Digit1: "s1", Digit2: "s2", Digit3: "s3", Digit4: "s4", Digit5: "s5", Digit6: "s6", Digit7: "s7",
 };
 addEventListener("keydown", (ev) => {
@@ -620,8 +641,15 @@ const SPR_ITENS = {
 function desenharItem(c, id, cx, cy, esc) {
   const spr = SPR_ITENS[id];
   if (spr) { sprite(c, spr, id.startsWith("balde") ? PAL_BALDE : PAL_LANTERNA, Math.round(cx - spr[0].length * esc / 2), Math.round(cy - spr.length * esc / 2), esc); return; }
-  // item genérico: um papel dobrado
   const w = 8 * esc, h = 10 * esc;
+  if (id === "pilha") { // vários papéis juntos: um bolinho de folhas desalinhadas
+    const fol = [[-2.5, -1.5, "#9c9480"], [2, -0.5, "#b3aa92"], [-1, 1, "#a8a08a"], [0.5, 0, "#c9c0a5"]];
+    for (const [dx, dy, cor] of fol) { R(c, cx - w / 2 + dx * esc, cy - h / 2 + dy * esc, w, h, cor); R(c, cx - w / 2 + dx * esc, cy - h / 2 + dy * esc + h - esc, w, esc, "rgba(0,0,0,.25)"); }
+    for (let i = 1; i < 4; i++) R(c, cx - w / 2 + 1.5 * esc, cy - h / 2 + i * 2.2 * esc, w - 3 * esc, esc, "#7a7262");
+    R(c, cx - w / 2 - 2.5 * esc, cy + 0.5 * esc, w + 4.5 * esc, esc, "#5a4030"); // barbante
+    return;
+  }
+  // item genérico: um papel dobrado
   R(c, cx - w / 2, cy - h / 2, w, h, "#c9c0a5");
   for (let i = 1; i < 4; i++) R(c, cx - w / 2 + esc, cy - h / 2 + i * 2.2 * esc, w - 2 * esc, esc, "#7a7262");
 }
@@ -1830,7 +1858,10 @@ function desenharAlan(c, sx, fy, p, lanterna) {
     r(-2, 16, 3, 2, cor); r(-2 + Math.round(off / 2), 18, 2, 3, cor); r(-2 + off, 21, 2, 1, cor); r(-2 + off, 22, 3, 2, C.bota);
   }
   r(-3 + Math.round(-sw), 8, 2, 6, C.jaqE); r(-3 + Math.round(-sw), 14, 2, 1, C.pele);
+  // mochila nas costas
+  r(-6, 7, 3, 8, "#4a3a24"); r(-6, 7, 3, 2, "#5e4a2d"); r(-6, 9, 1, 6, "#36291a"); r(-5, 11, 2, 1, "#2a2014"); r(-5, 14, 2, 1, "#5e4a2d");
   r(-3, 7, 6, 9, C.jaq); r(-3, 7, 1, 9, C.jaqE); r(-1, 7, 3, 1, C.jaqE); r(-3, 15, 6, 1, "#151515");
+  r(-1, 7, 1, 5, "#4a3a24"); // alça da mochila
   r(0, 6, 1, 1, C.pele);
   r(-2, 1, 5, 5, C.pele); r(-2, 0, 5, 2, C.cab); r(-3, 1, 2, 4, C.cab); r(-2, 2, 1, 1, C.cab);
   r(2, 3, 1, 1, "#16100c"); r(3, 4, 1, 1, C.pele);
@@ -2027,7 +2058,8 @@ function atualizar(j, dt) {
   // a lanterna às vezes falha (pilhas fracas)
   if (j.piscar > 0) j.piscar -= dt; else if (temItem("lanterna") && p.luz && Math.random() < dt * 0.04) j.piscar = 0.08 + Math.random() * 0.25;
 
-  const vx = 48 * dt, vy = 30 * dt;
+  const corre = !j.auto && !j.travado && teclas.correr, vel = corre ? 1.9 : 1; // Shift: correr
+  const vx = 48 * vel * dt, vy = 30 * vel * dt;
   let nx = p.x, ny = p.y, mx = 0;
   if (j.auto) { // andando sozinho (entrar no portão, na porta...)
     const ax = j.auto.x ?? p.x, ay = j.auto.y ?? p.y;
@@ -2042,7 +2074,7 @@ function atualizar(j, dt) {
   }
   p.andando = Math.abs(nx - p.x) > 0.01 || Math.abs(ny - p.y) > 0.01;
   if (mx) p.dir = mx;
-  if (p.andando) p.anim += dt * 10;
+  if (p.andando) p.anim += dt * 10 * (corre ? 1.6 : 1);
   p.x = nx; p.y = ny;
   const alvo = clamp(p.x - W * 0.42, 0, j.largura - W);
   j.camX += (alvo - j.camX) * Math.min(1, dt * 5);
@@ -2241,6 +2273,18 @@ function interagir(j, e) {
   }
 }
 
+const ehPapel = (it) => it && !it.paginas && (it.id === "carta" || it.id === "papel" || it.nota);
+// junta cartas soltas (saves antigos) na pilha de papéis
+function juntarPapeis() {
+  const inv = save.inventario;
+  for (let i = 0; i < inv.length; i++) {
+    if (!ehPapel(inv[i])) continue;
+    const pg = { nome: inv[i].nome, descricao: inv[i].descricao || "", nota: inv[i].nota, arquivo: inv[i].arquivo };
+    const k = inv.findIndex((it) => it && it.id === "papeis");
+    if (k >= 0) { inv[k].paginas.unshift(pg); inv[i] = null; }
+    else inv[i] = { id: "papeis", nome: "Papers", descricao: "", paginas: [pg] };
+  }
+}
 function pegarPapel(pg) {
   const i = save.inventario.findIndex((it) => it && it.id === "papeis");
   if (i >= 0) {
@@ -2255,6 +2299,12 @@ function pegarPapel(pg) {
 const temItem = (id) => save.inventario.some((it) => it && it.id === id);
 function darItem(item) {
   const inv = save.inventario;
+  if (ehPapel(item)) { // cartas e papéis vão todos para o mesmo espaço
+    const k = inv.findIndex((it) => it && it.id === "papeis");
+    const pg = { nome: item.nome, descricao: item.descricao || "", nota: item.nota, arquivo: item.arquivo };
+    if (k >= 0) return pegarPapel(pg);
+    item = { id: "papeis", nome: "Papers", descricao: "", paginas: [pg], slot: item.slot };
+  }
   let s = Number.isInteger(item.slot) && !inv[item.slot] ? item.slot : -1;
   if (s < 0) s = inv.findIndex((x, i) => i < 2 && !x);
   if (s < 0) s = inv.findIndex((x) => !x);
@@ -2267,6 +2317,7 @@ function darItem(item) {
 const Inv = {
   aberto: false, sel: -1, timer: null,
   montar() {
+    juntarPapeis();
     const maos = $("inv-maos"), moch = $("inv-mochila");
     maos.innerHTML = ""; moch.innerHTML = "";
     save.inventario.forEach((it, i) => {
@@ -2274,25 +2325,18 @@ const Inv = {
       b.title = i === 0 ? "Left hand" : i === 1 ? "Right hand" : "Backpack";
       const k = document.createElement("span"); k.className = "k"; k.textContent = i === 0 ? "E" : i === 1 ? "D" : i + 1;
       const [c, x] = novoCanvas(28, 28);
-      if (it) desenharItem(x, it.id, 14, 14, 2);
+      if (it) desenharItem(x, it.paginas && it.paginas.length > 1 ? "pilha" : it.id, 14, 14, 2);
       b.append(c, k); b.onclick = () => { this.selecionar(i); this.mostrar(); };
       (i < 2 ? maos : moch).appendChild(b);
     });
     const info = $("inv-info"); info.innerHTML = "";
-    const it = save.inventario[this.sel];
+    const it = save.inventario[this.sel], bv = $("inv-verify");
+    bv.hidden = !it;
     if (it) {
-      const n = document.createElement("span"); n.textContent = it.nome + (this.sel === 0 ? " (left hand)" : this.sel === 1 ? " (right hand)" : "");
-      const a = document.createElement("button"); a.className = "acao"; a.textContent = "Verify";
-      if (it.paginas) { // pilha de papéis num único espaço
-        const k = clamp(this.pagina || 0, 0, it.paginas.length - 1); this.pagina = k;
-        const pg = it.paginas[k];
-        n.textContent = `${pg.nome} (${k + 1}/${it.paginas.length})`;
-        const ant = document.createElement("button"); ant.className = "pag"; ant.textContent = "◀"; ant.disabled = k === 0;
-        const prx = document.createElement("button"); prx.className = "pag"; prx.textContent = "▶"; prx.disabled = k === it.paginas.length - 1;
-        ant.onclick = () => { this.pagina = k - 1; this.montar(); }; prx.onclick = () => { this.pagina = k + 1; this.montar(); };
-        a.onclick = () => analisar({ ...pg, id: "papel" });
-        info.append(ant, n, prx, a);
-      } else { a.onclick = () => analisar(it); info.append(n, a); }
+      const n = document.createElement("span");
+      n.textContent = it.paginas ? "Papers" : it.nome + (this.sel === 0 ? " (left hand)" : this.sel === 1 ? " (right hand)" : "");
+      info.append(n);
+      bv.onclick = () => verificar(it);
     }
   },
   selecionar(i) { this.sel = i; this.montar(); },
@@ -2304,26 +2348,72 @@ const Inv = {
   alternar() { this.aberto ? this.esconder() : this.mostrar(); },
 };
 
-// Analisar: mostra o item e baixa o arquivo dele para o computador do jogador
-async function analisar(it) {
-  if (it.nota) { abrirPapel(it.nota); return; } // cartas: abre para ler
-  let c;
-  if (it.arquivo && /\.(png|jpe?g|gif|webp)$/i.test(it.arquivo)) { c = document.createElement("img"); c.src = it.arquivo; }
-  else { let x; [c, x] = novoCanvas(40, 40); desenharItem(x, it.id, 20, 20, 3); }
-  const caixa = abrirModal(`<div class="caixa-escura"><div class="analise"><div></div><div><div class="nome"></div><div class="desc"></div><div class="baixou">Downloading file...</div></div></div><nav><button class="btn nav" data-fechar>Close</button></nav></div>`);
-  caixa.querySelector(".analise > div").appendChild(c);
-  caixa.querySelector(".nome").textContent = it.nome;
-  caixa.querySelector(".desc").textContent = it.descricao;
-  const aviso = caixa.querySelector(".baixou");
+// Verify: abre o item grande no meio da tela. Papéis: setas para trocar de folha.
+// "To analyze" (canto inferior direito) baixa só o item que está no centro.
+function verificar(it) {
+  if (document.activeElement) document.activeElement.blur();
+  const lista = it.paginas ? it.paginas.map((pg) => ({ ...pg, id: "papel" })) : [it];
+  let k = it.paginas ? clamp(Inv.pagina || 0, 0, lista.length - 1) : 0;
+  const caixa = abrirModal(`<div class="verificar"><div class="meio"><button class="seta" data-d="-1">◀</button><div class="vitem"></div><button class="seta" data-d="1">▶</button></div>
+      <div class="rodape"><div class="nome"></div><div class="desc"></div><div class="cont"></div></div></div>
+      <div class="analisar-msg"></div><button class="analisar-btn">To analyze</button>`, (ev) => {
+      if (ev.code === "ArrowLeft" || ev.code === "KeyA") { ir(-1); return true; }
+      if (ev.code === "ArrowRight" || ev.code === "KeyD") { ir(1); return true; }
+      if (ev.code === "KeyE" || ev.code === "Escape") { fecharModal(); return true; }
+      return false;
+    }, true);
+  const m = $("modal"), [ant, prx] = caixa.querySelectorAll(".seta"), msg = m.querySelector(".analisar-msg");
+  function ir(d) { const n = clamp(k + d, 0, lista.length - 1); if (n !== k) { k = n; Som.ruido(0.08, 2500, 1, 0.03); mostrar(); } }
+  function mostrar() {
+    const pg = lista[k]; Inv.pagina = k;
+    const v = caixa.querySelector(".vitem"); v.innerHTML = "";
+    if (pg.nota) { const d = document.createElement("div"); d.className = "papel"; d.innerHTML = pg.nota; v.appendChild(d); }
+    else if (pg.arquivo && /\.(png|jpe?g|gif|webp)$/i.test(pg.arquivo)) { const im = document.createElement("img"); im.src = pg.arquivo; v.appendChild(im); }
+    else { const [c, x] = novoCanvas(40, 40); desenharItem(x, pg.id, 20, 20, 3); v.appendChild(c); }
+    caixa.querySelector(".nome").textContent = pg.nome;
+    caixa.querySelector(".desc").textContent = pg.descricao || "";
+    caixa.querySelector(".cont").textContent = lista.length > 1 ? `${k + 1} / ${lista.length}` : "";
+    ant.disabled = k === 0; prx.disabled = k === lista.length - 1;
+    ant.hidden = prx.hidden = lista.length < 2;
+    msg.textContent = "";
+  }
+  ant.onclick = () => ir(-1); prx.onclick = () => ir(1);
+  m.querySelector(".analisar-btn").onclick = () => analisar(lista[k], msg);
+  mostrar();
+}
+// To analyze: baixa o arquivo do item para o computador do jogador
+async function analisar(it, aviso) {
+  aviso = aviso || { textContent: "" };
+  aviso.textContent = "Downloading file...";
   try {
     let blob, nome;
     if (it.arquivo) {
       nome = it.arquivoNome || decodeURIComponent(it.arquivo.split("/").pop().split("?")[0]) || it.id;
       try { const r = await fetch(it.arquivo); if (!r.ok) throw 0; blob = await r.blob(); }
       catch { const a = document.createElement("a"); a.href = it.arquivo; a.download = nome; a.target = "_blank"; document.body.appendChild(a); a.click(); a.remove(); aviso.textContent = `File: ${nome}`; return; }
-    } else { blob = await cartaoDoItem(it); nome = `${it.id}.png`; }
+    } else if (it.nota) { blob = await cartaoDaNota(it); nome = "letter.png"; }
+    else { blob = await cartaoDoItem(it); nome = `${it.id}.png`; }
     baixar(blob, nome); aviso.textContent = `File saved: ${nome}`;
   } catch { aviso.textContent = "Could not download the file."; }
+}
+// carta (texto) vira uma imagem de papel para baixar
+function cartaoDaNota(it) {
+  const tmp = document.createElement("div"); tmp.innerHTML = it.nota.replace(/<\/p>/gi, "\n\n").replace(/<br\s*\/?>/gi, "\n");
+  const txt = (tmp.textContent || "").trim();
+  const [c, x] = novoCanvas(600, 800);
+  x.fillStyle = "#cdc4aa"; x.fillRect(0, 0, 600, 800);
+  for (let i = 0; i < 2500; i++) { x.fillStyle = `rgba(80,60,30,${Math.random() * 0.06})`; x.fillRect(Math.random() * 600, Math.random() * 800, 2, 2); }
+  x.fillStyle = "#2b261d"; x.font = "30px VT323, monospace";
+  let y = 70;
+  for (const par of txt.split(/\n+/)) {
+    let linha = "";
+    for (const pal of par.split(" ")) {
+      if (x.measureText(linha + pal).width > 500) { x.fillText(linha, 50, y); y += 34; linha = ""; }
+      linha += pal + " ";
+    }
+    x.fillText(linha, 50, y); y += 50;
+  }
+  return new Promise((ok) => c.toBlob(ok, "image/png"));
 }
 function baixar(blob, nome) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome;
@@ -2379,8 +2469,9 @@ function clarear() { $("fade").classList.remove("on"); }
 //  PAINÉIS (senha, papel, pergunta, avisos)
 // =====================================================================================
 const modalAberto = () => !$("modal").hidden;
-function abrirModal(html, aoTecla) {
+function abrirModal(html, aoTecla, foraFecha) {
   const m = $("modal"); m.innerHTML = html; m.hidden = false;
+  m.onclick = foraFecha ? (ev) => { if (ev.target === m || ev.target.classList.contains("verificar") || ev.target.classList.contains("meio") || ev.target.classList.contains("vitem")) fecharModal(); } : null;
   for (const k in teclas) teclas[k] = false;
   m.querySelectorAll("[data-fechar]").forEach((b) => b.onclick = fecharModal);
   modalTecla = (ev) => {
@@ -2433,7 +2524,7 @@ function abrirTeclado(j, e) {
   }
 }
 function abrirPapel(html, extra) {
-  const caixa = abrirModal(`<div class="papel"><div class="conteudo"></div><div class="fechar-dica"></div></div>`);
+  const caixa = abrirModal(`<div class="papel"><div class="conteudo"></div><div class="fechar-dica"></div></div>`, null, !extra);
   caixa.querySelector(".conteudo").innerHTML = html;
   if (extra) caixa.insertBefore(extra, caixa.lastElementChild);
 }
