@@ -607,7 +607,7 @@ const BALDE_SPR = [
   "..dddddd..",
 ];
 const SPR_ITENS = {
-  balde5: BALDE_SPR, balde3: BALDE_SPR,
+  balde5: BALDE_SPR, balde3: BALDE_SPR, balde29: BALDE_SPR, balde19: BALDE_SPR, balde11: BALDE_SPR,
   lanterna: [
     ".............",
     "..rr....hhhh.",
@@ -1409,10 +1409,12 @@ Desenho.muro = function (c, sx, e, t, j) {
     }
     for (const hy of [122, 138]) if (hy - sub > 113) R(c, sx - 20, hy - sub, 41, 1, "#30343a");
   }
-  // fresta no pilar da direita, tampa quebrada
-  const fx = sx + 33, fy = 130;
-  R(c, fx - 6, fy - 6, 12, 10, "#2c2d29"); R(c, fx - 4, fy - 2, 8, 2, "#030303"); R(c, fx - 3, fy + 1, 6, 1, "#3b3026");
-  for (let i = 0; i < 7; i++) R(c, fx + 4 + (i >> 2), fy - 5 + i, 2, 1, i % 3 ? "#4f463c" : "#5b3a22");
+  // uma fresta em cada pilar, tampas quebradas
+  const fy = 130;
+  for (const [fx, s2] of [[sx + 33, 1], [sx - 30, -1]]) {
+    R(c, fx - 6, fy - 6, 12, 10, "#2c2d29"); R(c, fx - 4, fy - 2, 8, 2, "#030303"); R(c, fx - 3, fy + 1, 6, 1, "#3b3026");
+    for (let i = 0; i < 7; i++) R(c, fx + s2 * (4 + (i >> 2)) - (s2 < 0 ? 1 : 0), fy - 5 + i, 2, 1, i % 3 ? "#4f463c" : "#5b3a22");
+  }
 };
 Desenho.areia = function (c, sx, e, t, j) {
   const base = GY - 6;
@@ -1423,7 +1425,7 @@ Desenho.areia = function (c, sx, e, t, j) {
   }
   CAPS(e).forEach((cap, k) => {
     if (temItem("balde" + cap)) return;
-    const bx = sx + 32 + k * 12, g = cap >= 5 ? 1 : 0;
+    const bx = sx + 32 + k * 12, g = cap >= 15 ? 1 : 0;
     R(c, bx - 4 - g, base - 7 - g, 9 + g * 2, 7 + g, "#55595d"); R(c, bx - 4 - g, base - 7 - g, 1, 7 + g, "#6d7277");
     R(c, bx - 5 - g, base - 8 - g, 11 + g * 2, 1, "#7a7f84");
     if ((j.flags["b" + cap] | 0) > 0) R(c, bx - 3 - g, base - 7 - g, 7 + g * 2, 1, "#7d735e");
@@ -1468,10 +1470,11 @@ function fecharCelular(j) { $("celular").classList.remove("on"); j.celular = nul
 // =====================================================================================
 //  VISÃO DE PERTO (portão e baldes): clicar nos objetos
 // =====================================================================================
-const CAPS = (e) => (e && e.baldes) || [5, 3];
-const GEO = { 5: { cx: 224, rim: 116, w: 66, h: 74 }, 3: { cx: 318, rim: 138, w: 50, h: 54 } };
+const CAPS = (e) => (e && e.baldes) || [29, 19, 11];
+const GEO = { 29: { cx: 212, rim: 112, w: 56, h: 78 }, 19: { cx: 278, rim: 128, w: 46, h: 62 }, 11: { cx: 338, rim: 146, w: 36, h: 44 },
+  5: { cx: 224, rim: 116, w: 66, h: 74 }, 3: { cx: 318, rim: 138, w: 50, h: 54 } };
 const MONTE = { x: 92, topo: 126 };
-const FRESTA = { x: 268, y: 104 };
+const FRESTAS = { E: { x: 76, y: 104 }, D: { x: 308, y: 104 } }; // uma fresta em cada pilar do portão
 const qtd = (j, cap) => j.flags["b" + cap] | 0;
 const idxBalde = (cap) => save.inventario.findIndex((it) => it && it.id === "balde" + cap);
 const suave = (u) => u * u * (3 - 2 * u);
@@ -1530,7 +1533,7 @@ function poseBalde(j, cap, t) {
   let alvo, ang;
   if (a.acao === "encher") { alvo = { x: MONTE.x + 34, y: MONTE.topo + 10 }; ang = -1.1; }
   else if (a.acao === "despejar") { const o = GEO[a.para], d = Math.sign(o.cx - g.cx); alvo = { x: o.cx - d * (g.w * 0.55), y: o.rim - 38 }; ang = d * 1.35; }
-  else { alvo = a.local; ang = a.local.x > 250 ? -1.9 : 1.9; }
+  else { alvo = a.local; ang = a.local.x > g.cx ? 1.9 : -1.9; }
   if (p < 0.33) { const u = p / 0.33, q = vai(alvo, u); return { ...q, ang: ang * 0.35 * suave(u) }; }
   if (p < 0.72) {
     const u = (p - 0.33) / 0.39;
@@ -1543,9 +1546,9 @@ function poseBalde(j, cap, t) {
   const u = (p - 0.72) / 0.28, q = volta(alvo, u);
   return { ...q, ang: ang * (1 - suave(u)) * (a.acao === "encher" ? 0 : 1) };
 }
-function acaoBalde(j, acao, local) {
+function acaoBalde(j, acao, local, alvo) {
   const v = j.vista, s = v.sel; if (!s || v.anim) return;
-  const caps = CAPS(v.e), o = caps.find((c) => c !== s), antes = {};
+  const caps = CAPS(v.e), o = alvo || caps.find((c) => c !== s), antes = {};
   for (const c of caps) antes[c] = qtd(j, c);
   const depois = { ...antes };
   if (acao === "pegar") {
@@ -1560,22 +1563,25 @@ function acaoBalde(j, acao, local) {
   v.anim = { acao, de: s, para: o, antes, depois, t0: estado.t, dur, n0: n[0], n1: n[1], local,
     fim: () => {
       for (const c of caps) j.flags["b" + c] = depois[c]; gravar();
-      if (acao === "esvaziar") v.montes.push({ x: local.x + (local.x > 250 ? -36 : 36), r: 4 + antes[s] * 1.5 });
+      if (acao === "esvaziar") v.montes.push({ x: local.x + (local.x > GEO[s].cx ? 30 : -30), r: 3 + Math.sqrt(antes[s]) * 3 });
     } };
   v.lift[s] = 12; v.sel = null;
   setTimeout(() => Som.areia(acao === "encher" ? 0.6 : 0.8), dur * 1000 * n[0]);
   montarAcoes(j);
 }
-async function despejarNaFresta(j, cap) {
-  const v = j.vista; if (v.anim || v.ocupado) return;
+async function despejarNaFresta(j, lado, cap) {
+  const v = j.vista; if (v.anim || v.ocupado || j.flags["fresta" + lado]) return;
   const i = idxBalde(cap); if (i < 0) return;
   const kg = save.inventario[i].areia | 0; if (!kg) return;
-  v.ocupado = true; v.despejo = { cap, t0: estado.t }; montarAcoes(j); Som.areia(1.4);
-  let r;
-  try { r = await falar({ resposta: String(kg) }); }
-  catch (err) { legenda(err.message); v.despejo = null; v.ocupado = false; montarAcoes(j); return; }
+  v.ocupado = true; v.despejo = { lado, t0: estado.t }; Som.areia(1.4);
   await espera(1500);
-  save.inventario[i].areia = 0; gravar(); Inv.montar();
+  save.inventario[i].areia = 0; j.flags["fresta" + lado] = kg; gravar(); Inv.montar();
+  if (!j.flags.frestaE || !j.flags.frestaD) { v.despejo = null; v.ocupado = false; Som.bip(90, 0.25, "sawtooth", 0.03); return; }
+  // as duas frestas têm areia: o servidor confere os dois pesos
+  const pesos = [j.flags.frestaE, j.flags.frestaD].sort((a, b) => a - b).join("-");
+  let r;
+  try { r = await falar({ resposta: pesos }); }
+  catch (err) { legenda(err.message); v.despejo = null; v.ocupado = false; return; }
   if (r.correto) {
     localStorage.setItem(CHAVE_TOKEN, r.token);
     v.despejo.certo = estado.t; Som.ronco(1.2);
@@ -1583,17 +1589,20 @@ async function despejarNaFresta(j, cap) {
     const e = v.e; fecharVista(j); passarDeFase(j, e, r);
   } else {
     v.despejo.errado = estado.t; Som.bip(120, 0.3, "sawtooth", 0.04);
-    for (let k = 0; k < 70; k++) j.particulas.push({ x: FRESTA.x - 8 + Math.random() * 16, y: 196, vx: (Math.random() - 0.5) * 40, vy: -Math.random() * 20, v: 0.8 + Math.random(), cor: Math.random() < 0.5 ? "#7a6f59" : "#5e5646" });
+    for (const f of Object.values(FRESTAS)) for (let k = 0; k < 50; k++) j.particulas.push({ x: f.x - 8 + Math.random() * 16, y: 196, vx: (Math.random() - 0.5) * 40, vy: -Math.random() * 20, v: 0.8 + Math.random(), cor: Math.random() < 0.5 ? "#7a6f59" : "#5e5646" });
+    j.flags.frestaE = 0; j.flags.frestaD = 0; gravar();
     await espera(1200);
-    v.despejo = null; v.ocupado = false; legenda("Nothing happens."); montarAcoes(j);
+    v.despejo = null; v.ocupado = false; legenda("Nothing happens.");
   }
 }
-// balde com areia no inventário: o "Fill" aparece perto da fresta
+// balde com areia no inventário: o "Fill" aparece perto de cada fresta vazia
 function baldeParaFresta() {
-  for (const cap of [5, 3]) { const i = idxBalde(cap); if (i >= 0 && (save.inventario[i].areia | 0) > 0) return cap; }
+  const sel = save.inventario[Inv.sel];
+  if (sel && sel.id.startsWith("balde") && (sel.areia | 0) > 0) return +sel.id.slice(5); // o balde escolhido no inventário vai primeiro
+  for (const it of save.inventario) if (it && it.id.startsWith("balde") && (it.areia | 0) > 0) return +it.id.slice(5);
   return 0;
 }
-const BOTAO_FILL = { x: FRESTA.x - 60, y: FRESTA.y + 16, w: 32, h: 13 };
+const botaoFill = (lado) => ({ x: FRESTAS[lado].x - 16, y: FRESTAS[lado].y + 18, w: 32, h: 13 });
 function alvoVista(j, x, y) {
   const v = j.vista;
   if (v.tipo === "cadeado") return v.ocupado || v.abriu ? null : alvoCadeado(j, x, y);
@@ -1602,8 +1611,9 @@ function alvoVista(j, x, y) {
   if (v.tipo === "rotores") return alvoRotores(x, y);
   if (v.tipo === "tomadas") return alvoTomadas(x, y);
   if (v.tipo === "portao") {
-    const b = BOTAO_FILL;
-    return !v.ocupado && baldeParaFresta() && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h ? "fill" : null;
+    if (v.ocupado || !baldeParaFresta()) return null;
+    for (const lado of ["E", "D"]) { const b = botaoFill(lado); if (!j.flags["fresta" + lado] && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return "fill" + lado; }
+    return null;
   }
   if (v.tipo !== "baldes") return null;
   for (const cap of CAPS(v.e)) { if (idxBalde(cap) >= 0) continue; const g = GEO[cap], top = g.rim - (v.lift[cap] || 0); if (Math.abs(x - g.cx) < g.w / 2 + 4 && y > top - 18 && y < top + g.h + 6) return "b" + cap; }
@@ -1624,13 +1634,13 @@ cv.addEventListener("click", (ev) => {
   }
   if (v.tipo === "rotores") { if (a) acaoRotores(j, a); return; }
   if (v.tipo === "tomadas") { if (a) acaoTomada(j, a); return; }
-  if (v.tipo === "portao") { if (a === "fill") despejarNaFresta(j, baldeParaFresta()); return; }
+  if (v.tipo === "portao") { if (a) despejarNaFresta(j, a.slice(4), baldeParaFresta()); return; }
   if (a[0] === "b") {
     const cap = +a.slice(1);
-    if (v.sel && v.sel !== cap) acaoBalde(j, "despejar");
+    if (v.sel && v.sel !== cap) acaoBalde(j, "despejar", null, cap);
     else { v.sel = v.sel === cap ? null : cap; Som.bip(330, 0.04, "triangle", 0.03); }
   } else if (v.sel && a === "areia") acaoBalde(j, "encher");
-  else if (v.sel) acaoBalde(j, "esvaziar", { x: clamp(x, 190, 320), y: clamp(y, 110, 140) });
+  else if (v.sel) acaoBalde(j, "esvaziar", { x: clamp(x, 186, 350), y: clamp(y, 104, 140) });
   montarAcoes(j);
 });
 // chave de Morse: o bip dura enquanto o botão do mouse (ou a barra de espaço) ficar apertado
@@ -1667,7 +1677,7 @@ cv.addEventListener("mousemove", (ev) => {
   const a = alvoVista(j, x, y);
   const tv = j.vista.tipo;
   if (["cifra", "rotores", "tomadas"].includes(tv)) { j.vista.mira = a; cv.classList.toggle("mao", !!a); return; }
-  cv.classList.toggle("mao", tv === "cadeado" || tv === "radio" ? !!a : tv === "cifra" ? false : tv === "portao" ? a === "fill" : (a[0] === "b" || !!j.vista.sel));
+  cv.classList.toggle("mao", tv === "cadeado" || tv === "radio" ? !!a : tv === "cifra" ? false : tv === "portao" ? !!a : (a[0] === "b" || !!j.vista.sel));
 });
 
 function desenharVista(j, t) {
@@ -1764,42 +1774,44 @@ function fluxoAreia(j, a, t) {
 function vistaPortao(j, t) {
   const v = j.vista;
   paredeDePerto(H, 5);
-  // vão do portão com a grade (esquerda)
-  R(ctx, 0, 24, 176, H - 24, "#05070a");
-  for (let y = 24; y < 40; y++) R(ctx, 160 - (40 - y) * 0.8, y, 40, 1, "#2a2b27");
+  // vão do portão com a grade (no meio)
+  const G0 = 112, G1 = 272;
+  R(ctx, G0, 24, G1 - G0, H - 24, "#05070a");
+  for (let y = 24; y < 40; y++) { const i = Math.round((40 - y) * 0.9); R(ctx, G0, y, i, 1, "#2a2b27"); R(ctx, G1 - i, y, i, 1, "#2a2b27"); }
   const sub = v.despejo && v.despejo.certo ? clamp((t - v.despejo.certo) / 1.4, 0, 1) * 30 : 0;
-  for (let x = 6; x < 170; x += 20) { R(ctx, x, 24, 6, H - 24 - sub, "#2b2e32"); R(ctx, x, 24, 2, H - 24 - sub, "#454a50"); R(ctx, x + 1, H - sub - 4, 4, 4, "#3a3f45"); R(ctx, x + 2, 60 + (x * 7) % 50 - sub, 2, 8, "#4a3324"); }
-  for (const hy of [70, 140]) R(ctx, 0, hy - sub, 172, 5, "#30343a");
-  // pilar com a fresta
-  R(ctx, 176, 0, 14, H, "#1f201c"); R(ctx, 190, 0, 160, H, "#363732");
-  for (let y = 10; y < H; y += 26) R(ctx, 190, y, 160, 2, "#24251f");
-  const fx = FRESTA.x, fy = FRESTA.y;
-  R(ctx, fx - 34, fy - 26, 68, 54, "#2c2d29"); R(ctx, fx - 34, fy - 26, 68, 2, "#45463f");
-  R(ctx, fx - 24, fy - 4, 48, 8, "#020202"); R(ctx, fx - 24, fy - 4, 48, 1, "#121212"); // a fresta
-  R(ctx, fx - 26, fy + 6, 52, 3, "#3d3127"); // beiral enferrujado
-  for (let i = 0; i < 12; i++) R(ctx, fx - 22 + i * 4, fy + 9, 2, 2 + (i * 5) % 7, "#4a2e1a");
-  // tampa quebrada pendurada
-  ctx.save(); ctx.translate(fx + 32, fy - 24); ctx.rotate(1.2);
-  ctx.fillStyle = "#4b4239"; ctx.fillRect(0, -2, 46, 26); ctx.fillStyle = "#5b3a22"; ctx.fillRect(6, 4, 10, 6); ctx.fillRect(28, 14, 12, 4);
-  ctx.fillStyle = "#6a6058"; for (const [a, b] of [[3, 1], [41, 1], [3, 20], [41, 20]]) ctx.fillRect(a, b, 2, 2);
-  ctx.restore();
-  R(ctx, fx + 30, fy - 26, 4, 4, "#22201d");
-  // lanterna de parede apagada
-  R(ctx, 322, 18, 4, 6, "#1b1c1e"); R(ctx, 314, 24, 20, 26, "#1d1e20"); R(ctx, 317, 27, 14, 20, "#272c2d"); R(ctx, 312, 50, 24, 3, "#151617");
-  // "Fill" pintado perto do buraco, só quando há um balde com areia
-  if (!v.despejo && baldeParaFresta()) {
-    const b = BOTAO_FILL, brilho = 0.75 + 0.25 * Math.sin(t * 3);
-    R(ctx, b.x, b.y, b.w, b.h, `rgba(12,14,16,${0.75})`); R(ctx, b.x, b.y, b.w, 1, `rgba(217,201,138,${brilho})`); R(ctx, b.x, b.y + b.h - 1, b.w, 1, `rgba(217,201,138,${brilho})`);
-    ctx.save(); ctx.fillStyle = `rgba(230,220,180,${brilho})`; ctx.font = "12px VT323, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("Fill", b.x + b.w / 2, b.y + b.h / 2 + 1); ctx.restore();
+  for (let x = G0 + 8; x < G1 - 4; x += 20) { R(ctx, x, 24, 6, H - 24 - sub, "#2b2e32"); R(ctx, x, 24, 2, H - 24 - sub, "#454a50"); R(ctx, x + 1, H - sub - 4, 4, 4, "#3a3f45"); R(ctx, x + 2, 60 + (x * 7) % 50 - sub, 2, 8, "#4a3324"); }
+  for (const hy of [70, 140]) R(ctx, G0, hy - sub, G1 - G0, 5, "#30343a");
+  // dois pilares, cada um com a sua fresta
+  for (const [lado, px0, px1] of [["E", 40, G0], ["D", G1, 344]]) {
+    R(ctx, px0, 0, px1 - px0, H, "#363732"); R(ctx, lado === "E" ? px1 - 6 : px0, 0, 6, H, "#1f201c");
+    for (let y = 10; y < H; y += 26) R(ctx, px0, y, px1 - px0, 2, "#24251f");
+    const { x: fx, y: fy } = FRESTAS[lado], cheia = j.flags["fresta" + lado];
+    R(ctx, fx - 26, fy - 22, 52, 46, "#2c2d29"); R(ctx, fx - 26, fy - 22, 52, 2, "#45463f");
+    R(ctx, fx - 18, fy - 4, 36, 8, "#020202"); R(ctx, fx - 18, fy - 4, 36, 1, "#121212");
+    if (cheia) { R(ctx, fx - 17, fy + 1, 34, 3, "#6d634f"); R(ctx, fx - 12, fy, 22, 1, "#8b7f66"); } // areia na boca da fresta
+    R(ctx, fx - 20, fy + 6, 40, 3, "#3d3127");
+    for (let i = 0; i < 9; i++) R(ctx, fx - 17 + i * 4, fy + 9, 2, 2 + (i * 5) % 6, "#4a2e1a");
+    const s2 = lado === "E" ? -1 : 1; // tampa quebrada pendurada para fora
+    ctx.save(); ctx.translate(fx + s2 * 24, fy - 20); ctx.rotate(s2 * 1.2);
+    ctx.fillStyle = "#4b4239"; ctx.fillRect(s2 < 0 ? -36 : 0, -2, 36, 22); ctx.fillStyle = "#5b3a22"; ctx.fillRect(s2 < 0 ? -30 : 6, 4, 9, 5);
+    ctx.restore();
+    // "Fill" pintado perto do buraco, quando há um balde com areia e a fresta está vazia
+    if (!cheia && !v.ocupado && baldeParaFresta()) {
+      const b = botaoFill(lado), brilho = 0.75 + 0.25 * Math.sin(t * 3);
+      R(ctx, b.x, b.y, b.w, b.h, "rgba(12,14,16,.75)"); R(ctx, b.x, b.y, b.w, 1, `rgba(217,201,138,${brilho})`); R(ctx, b.x, b.y + b.h - 1, b.w, 1, `rgba(217,201,138,${brilho})`);
+      ctx.save(); ctx.fillStyle = `rgba(230,220,180,${brilho})`; ctx.font = "12px VT323, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("Fill", b.x + b.w / 2, b.y + b.h / 2 + 1); ctx.restore();
+    }
   }
   // balde despejando na fresta
-  if (v.despejo) {
-    const d = v.despejo, p = clamp((t - d.t0) / 1.4, 0, 1);
-    ctx.save(); ctx.translate(fx + 40, fy - 40); ctx.rotate(-0.9 * p);
-    ctx.fillStyle = "#4c5054"; ctx.fillRect(-14, -10, 28, 30); ctx.fillStyle = "#7a7f84"; ctx.fillRect(-16, -12, 32, 3);
-    ctx.restore();
-    if (p > 0.4 && t - d.t0 < 1.5) for (let k = 0; k < 30; k++) { const u = (k / 30 + t * 3) % 1; R(ctx, fx + 22 - u * 20 + Math.sin(k + t * 30), fy - 40 + u * 38, 1, 1, k % 2 ? "#8b7f66" : "#6d634f"); }
+  if (v.despejo && v.despejo.lado) {
+    const d = v.despejo, { x: fx, y: fy } = FRESTAS[d.lado], s2 = d.lado === "E" ? -1 : 1, p = clamp((t - d.t0) / 1.4, 0, 1);
+    if (t - d.t0 < 1.6) {
+      ctx.save(); ctx.translate(fx + s2 * 34, fy - 40); ctx.rotate(-s2 * 0.9 * p);
+      ctx.fillStyle = "#4c5054"; ctx.fillRect(-14, -10, 28, 30); ctx.fillStyle = "#7a7f84"; ctx.fillRect(-16, -12, 32, 3);
+      ctx.restore();
+      if (p > 0.4 && t - d.t0 < 1.5) for (let k = 0; k < 30; k++) { const u = (k / 30 + t * 3) % 1; R(ctx, fx + s2 * (18 - u * 18) + Math.sin(k + t * 30), fy - 40 + u * 38, 1, 1, k % 2 ? "#8b7f66" : "#6d634f"); }
+    }
   }
 }
 
