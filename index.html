@@ -1087,16 +1087,16 @@ function vistaCadeado(j, t) {
   R(ctx, xRoda(0) - CAD.roda / 2 - 5, CAD.y - 1, 5 * (CAD.roda + 4) + 6, 1, "rgba(200,170,90,.25)");
   // fecho de cima (marca da linha)
   R(ctx, xRoda(0) - CAD.roda / 2 - 8, CAD.y - 2, 3, 4, "#c2a65a"); R(ctx, xRoda(4) + CAD.roda / 2 + 5, CAD.y - 2, 3, 4, "#c2a65a");
-  // botão de abrir, embaixo do cadeado
-  if (!v.abriu) {
-    const b = BOTAO_ABRIR, ap = v.ocupado || (v.apertouBotao && t - v.apertouBotao < 0.15);
-    R(ctx, b.x, b.y + 2, b.w, b.h, "#3a3016"); R(ctx, b.x, b.y + (ap ? 2 : 0), b.w, b.h, "#9a8240"); R(ctx, b.x, b.y + (ap ? 2 : 0), b.w, 1, "#d0b468");
-    letrasVista("Open", b.x + b.w / 2, b.y + b.h / 2 + 1 + (ap ? 2 : 0), 12, "#2a2210");
-  }
+  // gatilho no lado direito do corpo: apertar confere a senha
+  const b = BOTAO_ABRIR, ap = v.ocupado || v.abriu || (v.apertouBotao && t - v.apertouBotao < 0.15), dx = ap ? -5 : 0, mira = v.mira === "abrir";
+  R(ctx, b.x - 2, b.y - 3, 4, b.h + 6, "#5e4e24"); // encaixe no corpo
+  R(ctx, b.x + dx, b.y, b.w, b.h, mira ? "#b39a52" : "#9a8240"); R(ctx, b.x + dx, b.y, b.w, 1, "#d0b468"); R(ctx, b.x + dx, b.y + b.h - 1, b.w, 1, "#5e4e24");
+  R(ctx, b.x + b.w - 2 + dx, b.y, 2, b.h, "#c2a65a");
+  for (let k = 0; k < 3; k++) R(ctx, b.x + 3 + k * 3 + dx, b.y + 3, 1, b.h - 6, "#6b5a2b"); // ranhuras
 }
-const BOTAO_ABRIR = { x: CAD.x - 18, y: CAD.y + CAD.alt / 2 + 8, w: 36, h: 13 };
+const BOTAO_ABRIR = { x: CAD.x + CAD.larg / 2, y: CAD.y - 8, w: 14, h: 16 };
 function alvoCadeado(j, x, y) {
-  const b = BOTAO_ABRIR; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h + 2) return "abrir";
+  const b = BOTAO_ABRIR; if (x >= b.x - 2 && x <= b.x + b.w + 3 && y >= b.y - 3 && y <= b.y + b.h + 3) return "abrir";
   for (let k = 0; k < 5; k++) { const cx = xRoda(k); if (Math.abs(x - cx) <= CAD.roda / 2 + 1 && Math.abs(y - CAD.y) <= 24) return (y < CAD.y ? "c" : "b") + k; }
   return null;
 }
@@ -1272,9 +1272,10 @@ function acaoRotores(j, a) {
   const v = j.vista, m = enigma(), k = +a.slice(-1), op = a.slice(0, -1);
   if (op === "c" || op === "b") { const d = op === "c" ? -1 : 1; m.pos[k] = m26(m.pos[k] + d); v.giro[k] = d; v.giroT[k] = estado.t; Som.bip(1700, 0.02, "square", 0.025); }
   else if (op === "tm" || op === "tp") {
-    const novo = EN_TIPOS[(EN_TIPOS.indexOf(m.o[k]) + (op === "tp" ? 1 : -1) + 5) % 5], outro = m.o.indexOf(novo);
-    if (outro >= 0 && outro !== k) m.o[outro] = m.o[k]; // cada rotor existe uma vez só: troca de lugar
-    m.o[k] = novo; Som.ruido(0.12, 500, 2, 0.08);
+    // passa para o próximo tipo livre: pula os que já estão nos outros rotores e não mexe neles
+    const d = op === "tp" ? 1 : -1; let i = EN_TIPOS.indexOf(m.o[k]);
+    do { i = (i + d + 5) % 5; } while (m.o.some((o, kk) => kk !== k && o === EN_TIPOS[i]));
+    m.o[k] = EN_TIPOS[i]; Som.ruido(0.12, 500, 2, 0.08);
   } else { m.ring[k] = m26(m.ring[k] + (op === "rp" ? 1 : -1)); Som.bip(1200, 0.02, "square", 0.025); }
   gravar();
 }
@@ -1632,7 +1633,7 @@ cv.addEventListener("click", (ev) => {
     else if (a === "bloco" && enigma().fita) { enigma().fita = ""; gravar(); Som.ruido(0.25, 3000, 1, 0.08); } // arranca a folha do bloco
     return;
   }
-  if (v.tipo === "rotores") { if (a) acaoRotores(j, a); return; }
+  if (v.tipo === "rotores") { if (a) acaoRotores(j, a); else abrirVista(j, "cifra", v.e); return; } // fora dos rotores: volta a digitar
   if (v.tipo === "tomadas") { if (a) acaoTomada(j, a); return; }
   if (v.tipo === "portao") { if (a) despejarNaFresta(j, a.slice(4), baldeParaFresta()); return; }
   if (a[0] === "b") {
@@ -1676,6 +1677,7 @@ cv.addEventListener("mousemove", (ev) => {
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
   const a = alvoVista(j, x, y);
   const tv = j.vista.tipo;
+  if (tv === "cadeado") j.vista.mira = a;
   if (["cifra", "rotores", "tomadas"].includes(tv)) { j.vista.mira = a; cv.classList.toggle("mao", !!a); return; }
   cv.classList.toggle("mao", tv === "cadeado" || tv === "radio" ? !!a : tv === "cifra" ? false : tv === "portao" ? !!a : (a[0] === "b" || !!j.vista.sel));
 });
